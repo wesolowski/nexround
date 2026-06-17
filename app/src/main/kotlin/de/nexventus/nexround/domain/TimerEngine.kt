@@ -24,8 +24,9 @@ class TimerEngine {
             workout = event.workout,
             currentRound = 1,
             currentPhaseIndex = 0,
-            remainingMs = event.workout.phases[0].durationMs
+            remainingMs = event.workout.phases[0].durationMs,
         )
+
         else -> Idle
     }
 
@@ -63,7 +64,7 @@ class TimerEngine {
         if (nextPhaseIndex < state.workout.phases.size) {
             return state.copy(
                 currentPhaseIndex = nextPhaseIndex,
-                remainingMs = state.workout.phases[nextPhaseIndex].durationMs
+                remainingMs = state.workout.phases[nextPhaseIndex].durationMs,
             )
         }
         val nextRound = state.currentRound + 1
@@ -71,7 +72,7 @@ class TimerEngine {
             return state.copy(
                 currentRound = nextRound,
                 currentPhaseIndex = 0,
-                remainingMs = state.workout.phases[0].durationMs
+                remainingMs = state.workout.phases[0].durationMs,
             )
         }
         return null

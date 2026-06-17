@@ -9,7 +9,7 @@ data class Phase(
     val name: String,
     val durationMs: Long,
     val type: PhaseType,
-    val colorHex: String
+    val colorHex: String,
 ) {
     init {
         require(name.isNotBlank()) { "Phase name must not be blank" }

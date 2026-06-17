@@ -7,7 +7,7 @@ data class Workout(
     val name: String,
     val phases: List<Phase>,
     val rounds: Int,
-    val isBuiltIn: Boolean = false
+    val isBuiltIn: Boolean = false,
 ) {
     init {
         require(name.isNotBlank()) { "Workout name must not be blank" }

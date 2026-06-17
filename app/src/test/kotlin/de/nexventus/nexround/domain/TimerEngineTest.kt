@@ -18,16 +18,15 @@ class TimerEngineTest {
 
     private val engine = TimerEngine()
 
-    private fun phase(name: String, durationMs: Long, type: PhaseType = PhaseType.WORK) =
-        Phase(name = name, durationMs = durationMs, type = type, colorHex = "#FF0000")
+    private fun phase(name: String, durationMs: Long, type: PhaseType = PhaseType.WORK) = Phase(name = name, durationMs = durationMs, type = type, colorHex = "#FF0000")
 
     private val tabataExtreme = Workout(
         name = "Tabata extreme",
         phases = listOf(
             phase("Work", 5_000, PhaseType.WORK),
-            phase("Rest", 5_000, PhaseType.REST)
+            phase("Rest", 5_000, PhaseType.REST),
         ),
-        rounds = 3
+        rounds = 3,
     )
 
     private val rafalsWorkout = Workout(
@@ -36,9 +35,9 @@ class TimerEngineTest {
             phase("Fitness", 180_000, PhaseType.WORK),
             phase("Schattenboxen", 120_000, PhaseType.WORK),
             phase("Hampelmaenner", 60_000, PhaseType.WORK),
-            phase("Pause", 30_000, PhaseType.REST)
+            phase("Pause", 30_000, PhaseType.REST),
         ),
-        rounds = 5
+        rounds = 5,
     )
 
     @Test

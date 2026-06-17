@@ -8,7 +8,7 @@ sealed interface TimerState {
         val workout: Workout,
         val currentRound: Int,
         val currentPhaseIndex: Int,
-        val remainingMs: Long
+        val remainingMs: Long,
     ) : TimerState {
 
         init {

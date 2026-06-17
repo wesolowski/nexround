@@ -11,6 +11,8 @@ sealed interface TimerEvent {
     data object Reset : TimerEvent
 
     data class Tick(val deltaMs: Long) : TimerEvent {
-        init { require(deltaMs >= 0) { "Tick deltaMs must be non-negative (got $deltaMs)" } }
+        init {
+            require(deltaMs >= 0) { "Tick deltaMs must be non-negative (got $deltaMs)" }
+        }
     }
 }
