@@ -1,0 +1,54 @@
+# ---------------------------------------------------------------------------
+# NexRound – .gitignore (Android / Kotlin / Gradle)
+# ---------------------------------------------------------------------------
+
+# Gradle
+.gradle/
+build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/**/build/
+
+# Local config (SDK-Pfad, Keys – niemals committen)
+local.properties
+
+# Android Build-Output
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+captures/
+release/
+
+# Native / NDK
+obj/
+.cxx/
+
+# Signing / Secrets
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+
+# IntelliJ / Android Studio
+# .idea wird größtenteils ignoriert; das von der IDE gepflegte
+# .idea/.gitignore deckt /shelf/ und /workspace.xml bereits ab.
+*.iml
+.idea/
+!.idea/.gitignore
+
+# Kotlin
+.kotlin/
+
+# macOS
+.DS_Store
+**/.DS_Store
+
+# Logs & temp
+*.log
+*.tmp
+*.hprof
+
+# Skeleton-Artefakt (entpackt, gehört nicht ins Repo)
+nexround-skeleton.tar.gz
