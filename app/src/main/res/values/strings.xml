@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">NexRound</string>
+    <string name="timer_channel_name">Timer</string>
+    <string name="timer_paused">Pausiert</string>
+    <string name="timer_finished">Fertig</string>
 </resources>

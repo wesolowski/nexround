@@ -1,0 +1,121 @@
+package de.nexventus.nexround.service
+
+import de.nexventus.nexround.domain.Phase
+import de.nexventus.nexround.domain.PhaseType
+import de.nexventus.nexround.domain.TimerState
+import de.nexventus.nexround.domain.TimerState.Running
+import de.nexventus.nexround.domain.Workout
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class TimerControllerTest {
+
+    private class FakeTimeSource(var now: Long = 0L) : TimeSource {
+        override fun nowMs(): Long = now
+    }
+
+    private val tabata = Workout(
+        name = "Tabata",
+        phases = listOf(
+            Phase(name = "Work", durationMs = 5_000, type = PhaseType.WORK, colorHex = "#FF0000"),
+            Phase(name = "Rest", durationMs = 5_000, type = PhaseType.REST, colorHex = "#00FF00"),
+        ),
+        rounds = 3,
+    )
+
+    @Test
+    fun `start puts controller into Running on the first phase`() {
+        val time = FakeTimeSource(1_000)
+        val controller = TimerController(time)
+
+        controller.start(tabata)
+
+        val state = controller.state.value
+        assertTrue(state is Running)
+        assertEquals(1, state.currentRound)
+        assertEquals(0, state.currentPhaseIndex)
+        assertEquals(5_000L, state.remainingMs)
+    }
+
+    @Test
+    fun `tick applies the real elapsed delta`() {
+        val time = FakeTimeSource(1_000)
+        val controller = TimerController(time)
+        controller.start(tabata)
+
+        time.now = 3_000
+        controller.tick()
+
+        val state = controller.state.value as Running
+        assertEquals(3_000L, state.remainingMs)
+    }
+
+    @Test
+    fun `a large gap between ticks is recovered across phase boundaries`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata)
+
+        time.now = 7_500
+        controller.tick()
+
+        val state = controller.state.value as Running
+        assertEquals(1, state.currentPhaseIndex)
+        assertEquals(2_500L, state.remainingMs)
+    }
+
+    @Test
+    fun `reset returns to Idle`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata)
+
+        controller.reset()
+
+        assertEquals(TimerState.Idle, controller.state.value)
+    }
+
+    @Test
+    fun `tick while paused does not advance`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata)
+        controller.pause()
+
+        time.now = 10_000
+        controller.tick()
+
+        assertTrue(controller.state.value is de.nexventus.nexround.domain.TimerState.Paused)
+    }
+
+    @Test
+    fun `resume does not count time spent paused`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata)
+
+        time.now = 2_000
+        controller.tick()
+        controller.pause()
+        time.now = 9_000
+        controller.resume()
+        time.now = 9_500
+        controller.tick()
+
+        val state = controller.state.value as Running
+        assertEquals(2_500L, state.remainingMs)
+    }
+
+    @Test
+    fun `consuming the full duration reaches Finished`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata)
+
+        time.now = tabata.totalDurationMs
+        controller.tick()
+
+        assertEquals(TimerState.Finished, controller.state.value)
+    }
+}
