@@ -8,7 +8,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.Binder
 import android.os.IBinder
+import android.os.SystemClock
+import androidx.annotation.MainThread
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import de.nexventus.nexround.R
 import de.nexventus.nexround.domain.TimerState
 import de.nexventus.nexround.domain.Workout
@@ -23,19 +26,24 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Foreground service that hosts a [TimerController] and drives it once per
- * [TICK_INTERVAL_MS]. It exposes the live [TimerState] to bound clients and
- * mirrors it into an ongoing notification.
+ * Started + bound foreground service that hosts a [TimerController] and drives
+ * it once per [TICK_INTERVAL_MS]. Being *started* (not merely bound) keeps it
+ * alive after the last client unbinds — e.g. when the screen locks — so the
+ * workout keeps running in the background until it finishes or is reset.
  *
- * All controller access is confined to the main thread ([Dispatchers.Main]),
- * so the tick loop and bound control calls never touch the controller
- * concurrently.
+ * Elapsed time comes from the monotonic [SystemClock.elapsedRealtime], which
+ * counts through deep sleep, so a Doze gap is recovered as a single large delta.
+ *
+ * All controller access is confined to the main thread: the tick loop runs on
+ * [Dispatchers.Main] and the bound control methods are annotated [MainThread],
+ * so the loop and control calls never touch the controller concurrently.
  */
 class TimerService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val controller = TimerController(TimeSource { System.currentTimeMillis() })
+    private val controller = TimerController(TimeSource { SystemClock.elapsedRealtime() })
     private var tickJob: Job? = null
+    private var lastShownText: String? = null
 
     val state: StateFlow<TimerState> get() = controller.state
 
@@ -58,6 +66,13 @@ class TimerService : Service() {
         }
     }
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        startForeground(NOTIFICATION_ID, buildNotification(controller.state.value))
+        return START_NOT_STICKY
+    }
+
+    override fun onBind(intent: Intent?): IBinder = binder
+
     /**
      * Detection point for state-driven side effects (bell, vibration, spoken
      * countdown). Side effects are derived by comparing the previous and current
@@ -66,23 +81,27 @@ class TimerService : Service() {
     private fun onStateTransition(previous: TimerState, current: TimerState) {
     }
 
-    override fun onBind(intent: Intent?): IBinder = binder
-
+    @MainThread
     fun start(workout: Workout) {
+        ContextCompat.startForegroundService(this, Intent(this, TimerService::class.java))
         controller.start(workout)
         startForeground(NOTIFICATION_ID, buildNotification(controller.state.value))
         startLoop()
     }
 
+    @MainThread
     fun pause() {
         controller.pause()
+        stopLoop()
     }
 
+    @MainThread
     fun resume() {
         controller.resume()
         startLoop()
     }
 
+    @MainThread
     fun reset() {
         controller.reset()
         finishAndStop()
@@ -102,9 +121,13 @@ class TimerService : Service() {
         }
     }
 
-    private fun finishAndStop() {
+    private fun stopLoop() {
         tickJob?.cancel()
         tickJob = null
+    }
+
+    private fun finishAndStop() {
+        stopLoop()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -115,25 +138,27 @@ class TimerService : Service() {
     }
 
     private fun updateNotification(state: TimerState) {
-        if (state is TimerState.Idle) return
+        if (state !is TimerState.Running && state !is TimerState.Paused) return
+        val text = notificationText(state)
+        if (text == lastShownText) return
+        lastShownText = text
         notificationManager().notify(NOTIFICATION_ID, buildNotification(state))
     }
 
-    private fun buildNotification(state: TimerState): Notification {
-        val text = when (state) {
-            is TimerState.Running -> "${state.currentPhase.name} · ${state.remainingMs / 1000}s"
-            is TimerState.Paused -> getString(R.string.timer_paused)
-            TimerState.Finished -> getString(R.string.timer_finished)
-            TimerState.Idle -> ""
-        }
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(getString(R.string.app_name))
-            .setContentText(text)
-            .setSmallIcon(R.drawable.ic_launcher)
-            .setOngoing(state is TimerState.Running)
-            .setOnlyAlertOnce(true)
-            .build()
+    private fun notificationText(state: TimerState): String = when (state) {
+        is TimerState.Running -> "${state.currentPhase.name} · ${state.remainingMs / 1000}s"
+        is TimerState.Paused -> getString(R.string.timer_paused)
+        TimerState.Finished -> getString(R.string.timer_finished)
+        TimerState.Idle -> ""
     }
+
+    private fun buildNotification(state: TimerState): Notification = NotificationCompat.Builder(this, CHANNEL_ID)
+        .setContentTitle(getString(R.string.app_name))
+        .setContentText(notificationText(state))
+        .setSmallIcon(R.drawable.ic_launcher)
+        .setOngoing(state is TimerState.Running)
+        .setOnlyAlertOnce(true)
+        .build()
 
     private fun createChannel() {
         val channel = NotificationChannel(
