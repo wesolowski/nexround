@@ -3,6 +3,7 @@ package de.nexventus.nexround.service
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -13,6 +14,7 @@ import android.os.SystemClock
 import androidx.annotation.MainThread
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import de.nexventus.nexround.MainActivity
 import de.nexventus.nexround.R
 import de.nexventus.nexround.audio.CuePlayer
 import de.nexventus.nexround.domain.SoundCueDetector
@@ -49,6 +51,11 @@ class TimerService : Service() {
     private var lastShownText: String? = null
     private lateinit var cuePlayer: CuePlayer
     private lateinit var wakeLock: PowerManager.WakeLock
+    private val openAppIntent: PendingIntent by lazy {
+        val intent = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+    }
 
     val state: StateFlow<TimerState> get() = controller.state
 
@@ -110,8 +117,8 @@ class TimerService : Service() {
 
     @MainThread
     fun start(workout: Workout, leadInMs: Long = 0) {
+        if (!controller.start(workout, leadInMs)) return
         ContextCompat.startForegroundService(this, Intent(this, TimerService::class.java))
-        controller.start(workout, leadInMs)
         startForeground(NOTIFICATION_ID, buildNotification(controller.state.value))
         startLoop()
     }
@@ -188,6 +195,7 @@ class TimerService : Service() {
         .setSmallIcon(R.drawable.ic_launcher)
         .setOngoing(state is TimerState.Running || state is TimerState.Countdown)
         .setOnlyAlertOnce(true)
+        .setContentIntent(openAppIntent)
         .build()
 
     private fun createChannel() {

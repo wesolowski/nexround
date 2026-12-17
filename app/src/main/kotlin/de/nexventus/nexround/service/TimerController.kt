@@ -31,9 +31,16 @@ class TimerController(
 
     private var lastTickMs: Long = 0L
 
-    fun start(workout: Workout, leadInMs: Long = 0) {
+    /**
+     * Starts [workout] when idle or finished and returns `true`. While a workout is
+     * counting down, running or paused the state is left unchanged and `false` is returned.
+     */
+    fun start(workout: Workout, leadInMs: Long = 0): Boolean {
+        val current = _state.value
+        if (current !is TimerState.Idle && current !is TimerState.Finished) return false
         lastTickMs = timeSource.nowMs()
         _state.value = engine.reduce(TimerState.Idle, Start(workout, leadInMs))
+        return true
     }
 
     fun tick() {

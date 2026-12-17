@@ -28,7 +28,7 @@ fun NexRoundApp(
 ) {
     MaterialTheme(colorScheme = colors) {
         Surface(modifier = Modifier.fillMaxSize()) {
-            BackHandler(enabled = state.canNavigateBack, onBack = onBack)
+            BackHandler(enabled = state.handlesBack, onBack = onBack)
             val timer = state.timer
             if (timer == null) {
                 WorkoutListScreen(state.workouts, onSelect, Modifier.safeDrawingPadding())

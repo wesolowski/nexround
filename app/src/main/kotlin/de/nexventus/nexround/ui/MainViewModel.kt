@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -65,20 +66,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         selected.value = workout
     }
 
-    /** Returns to the list; ignored while a workout is in progress. */
+    /** Returns to the list; swallowed while a workout is in progress so it cannot be left by accident. */
     fun back() {
-        val state = service.value?.state?.value ?: TimerState.Idle
-        if (TimerDisplay.activeWorkout(state) != null) return
-        if (state is TimerState.Finished) service.value?.reset()
+        when (MainDecisions.back(service.value?.state?.value ?: TimerState.Idle)) {
+            BackAction.IGNORE -> return
+            BackAction.RESET_AND_TO_LIST -> service.value?.reset()
+            BackAction.TO_LIST -> Unit
+        }
         selected.value = null
     }
 
-    /** Starts the selected workout after the configured countdown. */
+    /**
+     * Starts the selected workout after the configured countdown. A tap before the
+     * service is bound is queued until the binding arrives; a tap while a workout is
+     * in progress is ignored.
+     */
     fun start() {
         val workout = selected.value ?: return
         viewModelScope.launch {
             val leadInMs = settingsRepository.countdownSeconds.first() * 1000L
-            service.value?.start(workout, leadInMs)
+            val timer = service.filterNotNull().first()
+            if (MainDecisions.canStart(timer.state.value)) timer.start(workout, leadInMs)
         }
     }
 

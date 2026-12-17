@@ -14,8 +14,11 @@ data class MainUiState(
     val workouts: List<WorkoutListItem>,
     val timer: TimerDisplay?,
 ) {
-    /** Back returns from the timer to the list only while no workout is in progress. */
-    val canNavigateBack: Boolean get() = timer != null && !timer.isActive
+    /**
+     * Back is handled by the app whenever the timer is shown: it returns to the list
+     * when idle or finished and is swallowed while a workout is in progress.
+     */
+    val handlesBack: Boolean get() = timer != null
 
     companion object {
 

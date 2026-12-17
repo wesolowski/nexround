@@ -7,6 +7,7 @@ import de.nexventus.nexround.domain.TimerState.Running
 import de.nexventus.nexround.domain.Workout
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TimerControllerTest {
@@ -193,5 +194,68 @@ class TimerControllerTest {
         controller.reset()
 
         assertEquals(TimerState.Idle, controller.state.value)
+    }
+
+    @Test
+    fun `start during the countdown keeps the countdown`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata, leadInMs = 5_000)
+        time.now = 2_000
+        controller.tick()
+        val before = controller.state.value
+
+        val started = controller.start(tabata, leadInMs = 5_000)
+
+        assertFalse(started)
+        assertEquals(before, controller.state.value)
+    }
+
+    @Test
+    fun `start while running does not restart the workout`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata)
+        time.now = 7_000
+        controller.tick()
+        val before = controller.state.value
+
+        val started = controller.start(tabata)
+
+        assertFalse(started)
+        assertEquals(before, controller.state.value)
+    }
+
+    @Test
+    fun `start while paused keeps the paused workout`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata)
+        time.now = 2_000
+        controller.tick()
+        controller.pause()
+        val before = controller.state.value
+
+        val started = controller.start(tabata)
+
+        assertFalse(started)
+        assertEquals(before, controller.state.value)
+    }
+
+    @Test
+    fun `start after finishing begins a new run`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata)
+        time.now = 30_000
+        controller.tick()
+        assertEquals(TimerState.Finished, controller.state.value)
+
+        val started = controller.start(tabata)
+
+        assertTrue(started)
+        val state = controller.state.value as Running
+        assertEquals(1, state.currentRound)
+        assertEquals(5_000L, state.remainingMs)
     }
 }

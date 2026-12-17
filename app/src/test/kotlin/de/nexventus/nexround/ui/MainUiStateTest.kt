@@ -34,7 +34,7 @@ class MainUiStateTest {
 
         assertNull(state.timer)
         assertEquals(listOf("Boxen", "HIIT"), state.workouts.map { it.workout.name })
-        assertFalse(state.canNavigateBack)
+        assertFalse(state.handlesBack)
     }
 
     @Test
@@ -51,25 +51,25 @@ class MainUiStateTest {
 
         assertEquals("HIIT", state.timer?.workoutName)
         assertEquals(TimerStatus.IDLE, state.timer?.status)
-        assertTrue(state.canNavigateBack)
+        assertTrue(state.handlesBack)
     }
 
     @Test
-    fun `an active timer wins over the selection and blocks navigating back`() {
+    fun `an active timer wins over the selection and keeps back inside the app`() {
         val running = TimerState.Running(boxing, 1, 0, 100_000)
 
         val state = MainUiState.resolve(workouts, selected = null, timerState = running)
 
         assertEquals("Boxen", state.timer?.workoutName)
         assertEquals(TimerStatus.RUNNING, state.timer?.status)
-        assertFalse(state.canNavigateBack)
+        assertTrue(state.handlesBack)
     }
 
     @Test
-    fun `finished timer of the selected workout allows navigating back`() {
+    fun `finished timer of the selected workout handles back`() {
         val state = MainUiState.resolve(workouts, selected = boxing, timerState = TimerState.Finished)
 
         assertEquals(TimerStatus.FINISHED, state.timer?.status)
-        assertTrue(state.canNavigateBack)
+        assertTrue(state.handlesBack)
     }
 }
