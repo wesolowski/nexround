@@ -90,6 +90,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Deletes a saved workout; presets are kept. */
+    fun delete(workout: Workout) {
+        if (workout.isBuiltIn) return
+        viewModelScope.launch { workoutRepository.delete(workout.id) }
+    }
+
     fun pause() {
         service.value?.pause()
     }

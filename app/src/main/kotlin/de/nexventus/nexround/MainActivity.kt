@@ -20,6 +20,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import de.nexventus.nexround.ui.MainViewModel
 import de.nexventus.nexround.ui.NexRoundApp
+import de.nexventus.nexround.ui.editor.EditorViewModel
+import de.nexventus.nexround.ui.settings.SettingsViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -27,6 +29,8 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
+    private val editorViewModel: EditorViewModel by viewModels()
+    private val settingsViewModel: SettingsViewModel by viewModels()
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.start()
@@ -48,14 +52,26 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
+            val editorState by editorViewModel.editor.state.collectAsStateWithLifecycle()
+            val settings by settingsViewModel.state.collectAsStateWithLifecycle()
             NexRoundApp(
                 state = state,
+                editorState = editorState,
+                editor = editorViewModel.editor,
+                settings = settings,
                 onSelect = viewModel::select,
                 onBack = viewModel::back,
                 onStart = ::startTimer,
                 onPause = viewModel::pause,
                 onResume = viewModel::resume,
                 onStop = viewModel::stop,
+                onNew = editorViewModel.editor::newWorkout,
+                onEdit = editorViewModel.editor::edit,
+                onCopy = editorViewModel::copy,
+                onDelete = viewModel::delete,
+                onOpenSettings = settingsViewModel::open,
+                onCountdown = settingsViewModel::setCountdownSeconds,
+                onCloseSettings = settingsViewModel::close,
             )
         }
     }
