@@ -70,6 +70,56 @@ class WorkoutJsonTest {
         assertEquals(emptyList(), WorkoutJson.decode(json))
     }
 
+    private val invalidElement = """{"id":"bad","name":"x","phases":[],"rounds":1}"""
+
+    private fun storedWithInvalid(): String {
+        val valid = WorkoutJson.encode(listOf(custom)).removeSurrounding("[", "]")
+        return "[$valid,$invalidElement]"
+    }
+
+    @Test
+    fun `invalid element is skipped and valid ones survive`() {
+        assertEquals(listOf(custom), WorkoutJson.decode(storedWithInvalid()))
+    }
+
+    @Test
+    fun `parse array returns null only for non blank non array data`() {
+        assertEquals(0, WorkoutJson.parseArray(null)?.size)
+        assertEquals(0, WorkoutJson.parseArray("")?.size)
+        assertEquals(null, WorkoutJson.parseArray("{broken"))
+        assertEquals(null, WorkoutJson.parseArray("""{"id":"x"}"""))
+    }
+
+    @Test
+    fun `upsert appends new and replaces matching id while keeping invalid elements`() {
+        val array = requireNotNull(WorkoutJson.parseArray(storedWithInvalid()))
+        val renamed = custom.copy(name = "Neu")
+
+        val replaced = WorkoutJson.upsert(array, renamed)
+        val appended = WorkoutJson.upsert(array, endless)
+
+        assertEquals(listOf(renamed), WorkoutJson.decode(replaced.toString()))
+        assertEquals(listOf("w-1", "bad"), replaced.map { WorkoutJson.idOf(it) })
+        assertEquals(listOf(custom, endless), WorkoutJson.decode(appended.toString()))
+        assertEquals(listOf("w-1", "bad", "w-2"), appended.map { WorkoutJson.idOf(it) })
+    }
+
+    @Test
+    fun `remove drops only the matching id and keeps invalid elements`() {
+        val array = requireNotNull(WorkoutJson.parseArray(storedWithInvalid()))
+
+        val removed = WorkoutJson.remove(array, "w-1")
+
+        assertEquals(listOf("bad"), removed.map { WorkoutJson.idOf(it) })
+    }
+
+    @Test
+    fun `dto without rounds decodes as endless`() {
+        val json = """[{"id":"w","name":"x","phases":[{"id":"p","name":"A","durationMs":5000,"type":"WORK","colorHex":"#FF0000"}]}]"""
+
+        assertEquals(null, WorkoutJson.decode(json).single().rounds)
+    }
+
     @Test
     fun `unknown phase type decodes to empty list`() {
         val json = """[{"id":"w","name":"x","phases":[{"id":"p","name":"A","durationMs":5000,"type":"JUMP","colorHex":"#FF0000"}],"rounds":1}]"""

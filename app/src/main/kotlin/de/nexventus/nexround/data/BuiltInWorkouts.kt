@@ -7,6 +7,7 @@ import de.nexventus.nexround.domain.Workout
 /** Endless presets shipped with the app. They are defined in code and never persisted. */
 object BuiltInWorkouts {
 
+    /** Display color for phases of [type]; used for presets and for phases created by the user. */
     fun colorFor(type: PhaseType): String = when (type) {
         PhaseType.WORK -> "#E53935"
         PhaseType.REST -> "#43A047"

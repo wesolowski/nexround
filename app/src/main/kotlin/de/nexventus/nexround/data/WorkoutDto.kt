@@ -11,7 +11,7 @@ data class WorkoutDto(
     val id: String,
     val name: String,
     val phases: List<PhaseDto>,
-    val rounds: Int?,
+    val rounds: Int? = null,
     val isBuiltIn: Boolean = false,
 )
 

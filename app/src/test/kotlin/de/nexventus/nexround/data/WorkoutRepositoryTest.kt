@@ -84,8 +84,81 @@ class WorkoutRepositoryTest {
 
     @Test
     fun `corrupt stored data yields only presets`() = runBlocking {
-        dataStore.edit { it[stringPreferencesKey("workouts")] = "{broken" }
+        dataStore.edit { it[workoutsKey] = "{broken" }
 
         assertEquals(BuiltInWorkouts.all, repository.workouts.first())
+    }
+
+    private val workoutsKey = stringPreferencesKey("workouts")
+    private val backupKey = stringPreferencesKey("workouts_corrupt_backup")
+    private val invalidElement = """{"id":"bad","name":"x","phases":[],"rounds":1}"""
+
+    private suspend fun storeValidAndInvalid() {
+        val valid = WorkoutJson.encode(listOf(workout("a"))).removeSurrounding("[", "]")
+        dataStore.edit { it[workoutsKey] = "[$valid,$invalidElement]" }
+    }
+
+    private suspend fun storedIds(): List<String?> {
+        val raw = dataStore.data.first()[workoutsKey]
+        return requireNotNull(WorkoutJson.parseArray(raw)).map { WorkoutJson.idOf(it) }
+    }
+
+    @Test
+    fun `invalid stored workout does not hide valid ones`() = runBlocking {
+        storeValidAndInvalid()
+
+        assertEquals(BuiltInWorkouts.all + workout("a"), repository.workouts.first())
+    }
+
+    @Test
+    fun `save keeps invalid stored element unchanged`() = runBlocking {
+        storeValidAndInvalid()
+
+        repository.save(workout("b"))
+
+        assertEquals(listOf("a", "bad", "b"), storedIds())
+        assertEquals(true, dataStore.data.first()[workoutsKey]?.contains(invalidElement))
+        assertEquals(BuiltInWorkouts.all + listOf(workout("a"), workout("b")), repository.workouts.first())
+    }
+
+    @Test
+    fun `delete keeps invalid stored element unchanged`() = runBlocking {
+        storeValidAndInvalid()
+
+        repository.delete("a")
+
+        assertEquals(listOf("bad"), storedIds())
+        assertEquals(true, dataStore.data.first()[workoutsKey]?.contains(invalidElement))
+    }
+
+    @Test
+    fun `save on corrupt data backs up the original and stores the workout`() = runBlocking {
+        dataStore.edit { it[workoutsKey] = "{broken" }
+
+        repository.save(workout("a"))
+
+        assertEquals("{broken", dataStore.data.first()[backupKey])
+        assertEquals(BuiltInWorkouts.all + workout("a"), repository.workouts.first())
+    }
+
+    @Test
+    fun `existing backup is not overwritten`() = runBlocking {
+        dataStore.edit {
+            it[backupKey] = "first"
+            it[workoutsKey] = "{second"
+        }
+
+        repository.save(workout("a"))
+
+        assertEquals("first", dataStore.data.first()[backupKey])
+    }
+
+    @Test
+    fun `stored presets or built in workouts are not shown`() = runBlocking {
+        val fakePreset = workout(BuiltInWorkouts.boxing.id)
+        val builtIn = workout("x").copy(isBuiltIn = true)
+        dataStore.edit { it[workoutsKey] = WorkoutJson.encode(listOf(fakePreset, builtIn, workout("a"))) }
+
+        assertEquals(BuiltInWorkouts.all + workout("a"), repository.workouts.first())
     }
 }
