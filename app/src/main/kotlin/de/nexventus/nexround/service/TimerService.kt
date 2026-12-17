@@ -13,6 +13,8 @@ import androidx.annotation.MainThread
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import de.nexventus.nexround.R
+import de.nexventus.nexround.audio.CuePlayer
+import de.nexventus.nexround.domain.SoundCueDetector
 import de.nexventus.nexround.domain.TimerState
 import de.nexventus.nexround.domain.Workout
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +46,7 @@ class TimerService : Service() {
     private val controller = TimerController(TimeSource { SystemClock.elapsedRealtime() })
     private var tickJob: Job? = null
     private var lastShownText: String? = null
+    private lateinit var cuePlayer: CuePlayer
 
     val state: StateFlow<TimerState> get() = controller.state
 
@@ -56,6 +59,7 @@ class TimerService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
+        cuePlayer = CuePlayer(this)
         scope.launch {
             var previous: TimerState = TimerState.Idle
             controller.state.collect { current ->
@@ -74,11 +78,11 @@ class TimerService : Service() {
     override fun onBind(intent: Intent?): IBinder = binder
 
     /**
-     * Detection point for state-driven side effects (bell, vibration, spoken
-     * countdown). Side effects are derived by comparing the previous and current
-     * state, never emitted by the engine. Concrete effects arrive in a later ticket.
+     * Detection point for state-driven side effects. Side effects are derived by
+     * comparing the previous and current state, never emitted by the engine.
      */
     private fun onStateTransition(previous: TimerState, current: TimerState) {
+        SoundCueDetector.detect(previous, current).forEach(cuePlayer::play)
     }
 
     @MainThread
@@ -134,6 +138,7 @@ class TimerService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
+        cuePlayer.release()
         super.onDestroy()
     }
 
