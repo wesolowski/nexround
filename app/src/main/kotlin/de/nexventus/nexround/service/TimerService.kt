@@ -92,7 +92,7 @@ class TimerService : Service() {
     @MainThread
     fun pause() {
         controller.pause()
-        stopLoop()
+        if (controller.state.value is TimerState.Paused) stopLoop()
     }
 
     @MainThread

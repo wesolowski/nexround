@@ -331,6 +331,22 @@ class TimerEngineTest {
     }
 
     @Test
+    fun `Countdown overflow beyond finite workout finishes`() {
+        val countdown = engine.reduce(Idle, Start(tabataExtreme, leadInMs = 5_000))
+        val state = engine.reduce(countdown, Tick(5_000 + tabataExtreme.totalDurationMs!!))
+        assertEquals(Finished, state)
+    }
+
+    @Test
+    fun `Countdown overflow into endless workout keeps running`() {
+        val countdown = engine.reduce(Idle, Start(endless, leadInMs = 5_000))
+        val state = engine.reduce(countdown, Tick(5_000 + 22_500)) as Running
+        assertEquals(3, state.currentRound)
+        assertEquals(0, state.currentPhaseIndex)
+        assertEquals(2_500L, state.remainingMs)
+    }
+
+    @Test
     fun `Countdown Reset returns Idle`() {
         val countdown = engine.reduce(Idle, Start(tabataExtreme, leadInMs = 5_000))
         assertEquals(Idle, engine.reduce(countdown, Reset))

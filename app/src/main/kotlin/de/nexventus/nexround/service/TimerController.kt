@@ -51,7 +51,7 @@ class TimerController(
     }
 
     fun resume() {
-        lastTickMs = timeSource.nowMs()
+        if (_state.value is TimerState.Paused) lastTickMs = timeSource.nowMs()
         _state.value = engine.reduce(_state.value, Resume)
     }
 

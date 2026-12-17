@@ -63,12 +63,25 @@ class WorkoutTest {
     }
 
     @Test
-    fun `Endless workout ignores total duration limit`() {
+    fun `Endless workout with single round at 4 hours is valid`() {
+        val fourHoursMs = 4 * 60 * 60 * 1_000L
         val workout = Workout(
             name = "Long endless",
-            phases = listOf(phase("X", 5 * 60 * 60 * 1_000L)),
+            phases = listOf(phase("X", fourHoursMs)),
             rounds = null,
         )
+        assertEquals(fourHoursMs, workout.singleRoundDurationMs)
         assertEquals(null, workout.totalDurationMs)
+    }
+
+    @Test
+    fun `Endless workout with single round exceeding 4 hours throws`() {
+        assertFailsWith<IllegalArgumentException> {
+            Workout(
+                name = "Too long endless",
+                phases = listOf(phase("X", 4 * 60 * 60 * 1_000L), phase("Y", 1_000)),
+                rounds = null,
+            )
+        }
     }
 }

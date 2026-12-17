@@ -19,7 +19,7 @@ data class Workout(
         require(rounds == null || rounds in 1..MAX_ROUNDS) {
             "Rounds must be between 1 and $MAX_ROUNDS (got $rounds)"
         }
-        require((totalDurationMs ?: 0L) <= MAX_TOTAL_DURATION_MS) {
+        require((totalDurationMs ?: singleRoundDurationMs) <= MAX_TOTAL_DURATION_MS) {
             "Total duration must not exceed ${MAX_TOTAL_DURATION_MS / 1000 / 60} minutes"
         }
     }

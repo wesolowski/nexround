@@ -137,4 +137,61 @@ class TimerControllerTest {
         assertEquals(0, state.currentPhaseIndex)
         assertEquals(4_000L, state.remainingMs)
     }
+
+    @Test
+    fun `pause during Countdown is ignored and the next tick uses the real delta`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata, leadInMs = 5_000)
+
+        time.now = 1_000
+        controller.pause()
+        assertEquals(TimerState.Countdown(tabata, 5_000), controller.state.value)
+
+        time.now = 2_000
+        controller.tick()
+        assertEquals(TimerState.Countdown(tabata, 3_000), controller.state.value)
+    }
+
+    @Test
+    fun `resume during Countdown does not drop elapsed time`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata, leadInMs = 5_000)
+
+        time.now = 1_500
+        controller.resume()
+        time.now = 2_000
+        controller.tick()
+
+        assertEquals(TimerState.Countdown(tabata, 3_000), controller.state.value)
+    }
+
+    @Test
+    fun `resume while Running does not drop elapsed time`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata)
+
+        time.now = 1_000
+        controller.tick()
+        time.now = 1_500
+        controller.resume()
+        time.now = 2_000
+        controller.tick()
+
+        val state = controller.state.value as Running
+        assertEquals(3_000L, state.remainingMs)
+    }
+
+    @Test
+    fun `reset during Countdown returns to Idle`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata, leadInMs = 5_000)
+
+        controller.reset()
+
+        assertEquals(TimerState.Idle, controller.state.value)
+    }
 }
