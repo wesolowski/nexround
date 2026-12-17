@@ -4,4 +4,5 @@
     <string name="timer_channel_name">Timer</string>
     <string name="timer_paused">Pausiert</string>
     <string name="timer_finished">Fertig</string>
+    <string name="timer_countdown">Start in %1$d s</string>
 </resources>

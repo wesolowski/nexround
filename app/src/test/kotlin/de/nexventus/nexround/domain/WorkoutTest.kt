@@ -47,4 +47,28 @@ class WorkoutTest {
         )
         assertEquals(fourHoursMs, workout.totalDurationMs)
     }
+
+    @Test
+    fun `Workout with null rounds is endless and valid`() {
+        val workout = Workout(name = "Endless", phases = listOf(phase("X", 5_000)), rounds = null)
+        assertEquals(null, workout.rounds)
+        assertEquals(null, workout.totalDurationMs)
+    }
+
+    @Test
+    fun `Workout with zero rounds throws`() {
+        assertFailsWith<IllegalArgumentException> {
+            Workout(name = "Bad", phases = listOf(phase("X", 5_000)), rounds = 0)
+        }
+    }
+
+    @Test
+    fun `Endless workout ignores total duration limit`() {
+        val workout = Workout(
+            name = "Long endless",
+            phases = listOf(phase("X", 5 * 60 * 60 * 1_000L)),
+            rounds = null,
+        )
+        assertEquals(null, workout.totalDurationMs)
+    }
 }

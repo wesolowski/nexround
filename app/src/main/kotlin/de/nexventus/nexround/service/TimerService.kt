@@ -82,9 +82,9 @@ class TimerService : Service() {
     }
 
     @MainThread
-    fun start(workout: Workout) {
+    fun start(workout: Workout, leadInMs: Long = 0) {
         ContextCompat.startForegroundService(this, Intent(this, TimerService::class.java))
-        controller.start(workout)
+        controller.start(workout, leadInMs)
         startForeground(NOTIFICATION_ID, buildNotification(controller.state.value))
         startLoop()
     }
@@ -138,7 +138,7 @@ class TimerService : Service() {
     }
 
     private fun updateNotification(state: TimerState) {
-        if (state !is TimerState.Running && state !is TimerState.Paused) return
+        if (state !is TimerState.Running && state !is TimerState.Paused && state !is TimerState.Countdown) return
         val text = notificationText(state)
         if (text == lastShownText) return
         lastShownText = text
@@ -146,6 +146,7 @@ class TimerService : Service() {
     }
 
     private fun notificationText(state: TimerState): String = when (state) {
+        is TimerState.Countdown -> getString(R.string.timer_countdown, (state.remainingMs + 999) / 1000)
         is TimerState.Running -> "${state.currentPhase.name} · ${state.remainingMs / 1000}s"
         is TimerState.Paused -> getString(R.string.timer_paused)
         TimerState.Finished -> getString(R.string.timer_finished)
@@ -156,7 +157,7 @@ class TimerService : Service() {
         .setContentTitle(getString(R.string.app_name))
         .setContentText(notificationText(state))
         .setSmallIcon(R.drawable.ic_launcher)
-        .setOngoing(state is TimerState.Running)
+        .setOngoing(state is TimerState.Running || state is TimerState.Countdown)
         .setOnlyAlertOnce(true)
         .build()
 

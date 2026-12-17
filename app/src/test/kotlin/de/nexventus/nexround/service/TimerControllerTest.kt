@@ -113,9 +113,28 @@ class TimerControllerTest {
         val controller = TimerController(time)
         controller.start(tabata)
 
-        time.now = tabata.totalDurationMs
+        time.now = tabata.totalDurationMs!!
         controller.tick()
 
         assertEquals(TimerState.Finished, controller.state.value)
+    }
+
+    @Test
+    fun `start with leadIn ticks through Countdown into Running`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata, leadInMs = 5_000)
+
+        assertEquals(TimerState.Countdown(tabata, 5_000), controller.state.value)
+
+        time.now = 2_000
+        controller.tick()
+        assertEquals(TimerState.Countdown(tabata, 3_000), controller.state.value)
+
+        time.now = 6_000
+        controller.tick()
+        val state = controller.state.value as Running
+        assertEquals(0, state.currentPhaseIndex)
+        assertEquals(4_000L, state.remainingMs)
     }
 }

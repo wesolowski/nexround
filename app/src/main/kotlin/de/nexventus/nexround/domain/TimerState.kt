@@ -4,6 +4,17 @@ sealed interface TimerState {
 
     data object Idle : TimerState
 
+    /** Lead-in before the first phase of [workout]; turns into [Running] when [remainingMs] reaches zero. */
+    data class Countdown(
+        val workout: Workout,
+        val remainingMs: Long,
+    ) : TimerState {
+
+        init {
+            require(remainingMs > 0) { "Countdown remainingMs must be positive (got $remainingMs)" }
+        }
+    }
+
     data class Running(
         val workout: Workout,
         val currentRound: Int,
@@ -12,7 +23,7 @@ sealed interface TimerState {
     ) : TimerState {
 
         init {
-            require(currentRound in 1..workout.rounds) {
+            require(currentRound in 1..(workout.rounds ?: Int.MAX_VALUE)) {
                 "currentRound out of bounds: $currentRound (rounds=${workout.rounds})"
             }
             require(currentPhaseIndex in workout.phases.indices) {
@@ -29,7 +40,8 @@ sealed interface TimerState {
             get() {
                 val nextIndex = currentPhaseIndex + 1
                 if (nextIndex < workout.phases.size) return workout.phases[nextIndex]
-                if (currentRound < workout.rounds) return workout.phases[0]
+                val rounds = workout.rounds
+                if (rounds == null || currentRound < rounds) return workout.phases[0]
                 return null
             }
 
@@ -41,8 +53,9 @@ sealed interface TimerState {
                 return pastRounds + pastPhasesInRound + currentPhaseElapsed
             }
 
-        val totalRemainingMs: Long
-            get() = workout.totalDurationMs - totalElapsedMs
+        /** Remaining time of the whole workout, or `null` for an endless workout. */
+        val totalRemainingMs: Long?
+            get() = workout.totalDurationMs?.let { it - totalElapsedMs }
     }
 
     data class Paused(val snapshot: Running) : TimerState

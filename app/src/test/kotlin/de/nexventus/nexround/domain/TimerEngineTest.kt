@@ -5,6 +5,7 @@ import de.nexventus.nexround.domain.TimerEvent.Reset
 import de.nexventus.nexround.domain.TimerEvent.Resume
 import de.nexventus.nexround.domain.TimerEvent.Start
 import de.nexventus.nexround.domain.TimerEvent.Tick
+import de.nexventus.nexround.domain.TimerState.Countdown
 import de.nexventus.nexround.domain.TimerState.Finished
 import de.nexventus.nexround.domain.TimerState.Idle
 import de.nexventus.nexround.domain.TimerState.Paused
@@ -86,7 +87,7 @@ class TimerEngineTest {
     @Test
     fun `Last phase last round consumed equals Finished`() {
         var state: TimerState = engine.reduce(Idle, Start(tabataExtreme))
-        val totalMs = tabataExtreme.totalDurationMs
+        val totalMs = tabataExtreme.totalDurationMs!!
         state = engine.reduce(state, Tick(totalMs))
         assertEquals(Finished, state)
     }
@@ -94,7 +95,7 @@ class TimerEngineTest {
     @Test
     fun `Tabata extreme runs full cycle via 100ms ticks without drift`() {
         var state: TimerState = engine.reduce(Idle, Start(tabataExtreme))
-        val tickCount = (tabataExtreme.totalDurationMs / 100).toInt()
+        val tickCount = (tabataExtreme.totalDurationMs!! / 100).toInt()
         repeat(tickCount) {
             state = engine.reduce(state, Tick(100))
         }
@@ -135,7 +136,7 @@ class TimerEngineTest {
     @Test
     fun `Reset from Finished returns Idle`() {
         var state: TimerState = engine.reduce(Idle, Start(tabataExtreme))
-        state = engine.reduce(state, Tick(tabataExtreme.totalDurationMs))
+        state = engine.reduce(state, Tick(tabataExtreme.totalDurationMs!!))
         assertEquals(Finished, state)
         assertEquals(Idle, engine.reduce(state, Reset))
     }
@@ -149,7 +150,7 @@ class TimerEngineTest {
     @Test
     fun `Rafals Workout completes after total duration ticks`() {
         var state: TimerState = engine.reduce(Idle, Start(rafalsWorkout))
-        state = engine.reduce(state, Tick(rafalsWorkout.totalDurationMs))
+        state = engine.reduce(state, Tick(rafalsWorkout.totalDurationMs!!))
         assertEquals(Finished, state)
     }
 
@@ -242,5 +243,111 @@ class TimerEngineTest {
         assertEquals(3, running.currentRound)
         assertEquals(1, running.currentPhaseIndex)
         assertEquals(null, running.nextPhase)
+    }
+
+    private val endless = Workout(
+        name = "Endless",
+        phases = listOf(
+            phase("Work", 5_000, PhaseType.WORK),
+            phase("Rest", 5_000, PhaseType.REST),
+        ),
+        rounds = null,
+    )
+
+    @Test
+    fun `Endless workout never finishes on huge Tick`() {
+        var state: TimerState = engine.reduce(Idle, Start(endless))
+        state = engine.reduce(state, Tick(1_000_000))
+        assertTrue(state is Running)
+        assertTrue(state.currentRound > 1)
+        assertEquals(101, state.currentRound)
+        assertEquals(0, state.currentPhaseIndex)
+        assertEquals(5_000L, state.remainingMs)
+    }
+
+    @Test
+    fun `Endless workout nextPhase wraps in last phase`() {
+        var state: TimerState = engine.reduce(Idle, Start(endless))
+        state = engine.reduce(state, Tick(6_000))
+        val running = state as Running
+        assertEquals(1, running.currentPhaseIndex)
+        assertEquals("Work", running.nextPhase?.name)
+    }
+
+    @Test
+    fun `Endless workout has no totalRemainingMs`() {
+        var state: TimerState = engine.reduce(Idle, Start(endless))
+        state = engine.reduce(state, Tick(12_000))
+        val running = state as Running
+        assertEquals(12_000L, running.totalElapsedMs)
+        assertEquals(null, running.totalRemainingMs)
+    }
+
+    @Test
+    fun `Start with leadIn enters Countdown`() {
+        val state = engine.reduce(Idle, Start(tabataExtreme, leadInMs = 5_000))
+        assertEquals(Countdown(tabataExtreme, 5_000), state)
+    }
+
+    @Test
+    fun `Start without leadIn enters Running directly`() {
+        val state = engine.reduce(Idle, Start(tabataExtreme, leadInMs = 0))
+        assertTrue(state is Running)
+        assertEquals(1, state.currentRound)
+        assertEquals(0, state.currentPhaseIndex)
+        assertEquals(5_000L, state.remainingMs)
+    }
+
+    @Test
+    fun `Countdown Tick counts down`() {
+        val countdown = engine.reduce(Idle, Start(tabataExtreme, leadInMs = 5_000))
+        assertEquals(Countdown(tabataExtreme, 3_000), engine.reduce(countdown, Tick(2_000)))
+    }
+
+    @Test
+    fun `Countdown Tick reaching zero enters Running with overflow`() {
+        val countdown = engine.reduce(Idle, Start(tabataExtreme, leadInMs = 5_000))
+        val state = engine.reduce(countdown, Tick(6_000))
+        assertTrue(state is Running)
+        assertEquals(1, state.currentRound)
+        assertEquals(0, state.currentPhaseIndex)
+        assertEquals(4_000L, state.remainingMs)
+    }
+
+    @Test
+    fun `Countdown Tick exactly zero enters Running at full phase`() {
+        val countdown = engine.reduce(Idle, Start(tabataExtreme, leadInMs = 5_000))
+        val state = engine.reduce(countdown, Tick(5_000)) as Running
+        assertEquals(0, state.currentPhaseIndex)
+        assertEquals(5_000L, state.remainingMs)
+    }
+
+    @Test
+    fun `Countdown overflow crosses phase boundaries`() {
+        val countdown = engine.reduce(Idle, Start(tabataExtreme, leadInMs = 5_000))
+        val state = engine.reduce(countdown, Tick(12_500)) as Running
+        assertEquals(1, state.currentPhaseIndex)
+        assertEquals(2_500L, state.remainingMs)
+    }
+
+    @Test
+    fun `Countdown Reset returns Idle`() {
+        val countdown = engine.reduce(Idle, Start(tabataExtreme, leadInMs = 5_000))
+        assertEquals(Idle, engine.reduce(countdown, Reset))
+    }
+
+    @Test
+    fun `Countdown ignores Pause Resume and Start`() {
+        val countdown = engine.reduce(Idle, Start(tabataExtreme, leadInMs = 5_000))
+        assertEquals(countdown, engine.reduce(countdown, Pause))
+        assertEquals(countdown, engine.reduce(countdown, Resume))
+        assertEquals(countdown, engine.reduce(countdown, Start(rafalsWorkout, leadInMs = 3_000)))
+    }
+
+    @Test
+    fun `Negative leadIn throws`() {
+        assertFailsWith<IllegalArgumentException> {
+            Start(tabataExtreme, leadInMs = -1)
+        }
     }
 }

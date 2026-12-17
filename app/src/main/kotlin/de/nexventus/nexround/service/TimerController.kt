@@ -7,6 +7,7 @@ import de.nexventus.nexround.domain.TimerEvent.Resume
 import de.nexventus.nexround.domain.TimerEvent.Start
 import de.nexventus.nexround.domain.TimerEvent.Tick
 import de.nexventus.nexround.domain.TimerState
+import de.nexventus.nexround.domain.TimerState.Countdown
 import de.nexventus.nexround.domain.TimerState.Running
 import de.nexventus.nexround.domain.Workout
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,14 +31,14 @@ class TimerController(
 
     private var lastTickMs: Long = 0L
 
-    fun start(workout: Workout) {
+    fun start(workout: Workout, leadInMs: Long = 0) {
         lastTickMs = timeSource.nowMs()
-        _state.value = engine.reduce(TimerState.Idle, Start(workout))
+        _state.value = engine.reduce(TimerState.Idle, Start(workout, leadInMs))
     }
 
     fun tick() {
         val current = _state.value
-        if (current !is Running) return
+        if (current !is Running && current !is Countdown) return
         val now = timeSource.nowMs()
         val delta = now - lastTickMs
         lastTickMs = now
