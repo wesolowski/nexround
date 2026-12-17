@@ -110,6 +110,12 @@ class SoundCueDetectorTest {
     }
 
     @Test
+    fun `finishing stays silent`() {
+        assertEquals(emptyList(), SoundCueDetector.detect(running(), TimerState.Finished))
+        assertEquals(emptyList(), SoundCueDetector.detect(Paused(running()), TimerState.Finished))
+    }
+
+    @Test
     fun `unchanged state stays silent`() {
         val state = running()
         assertEquals(emptyList(), SoundCueDetector.detect(state, state))

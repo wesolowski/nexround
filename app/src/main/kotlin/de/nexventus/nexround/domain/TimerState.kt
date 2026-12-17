@@ -13,6 +13,9 @@ sealed interface TimerState {
         init {
             require(remainingMs > 0) { "Countdown remainingMs must be positive (got $remainingMs)" }
         }
+
+        /** Remaining lead-in rounded up to whole seconds, as shown to the user. */
+        val remainingSeconds: Long get() = (remainingMs + 999) / 1000
     }
 
     data class Running(

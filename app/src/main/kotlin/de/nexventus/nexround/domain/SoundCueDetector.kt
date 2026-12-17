@@ -12,6 +12,7 @@ object SoundCueDetector {
     /** Number of final lead-in seconds that each produce a [SoundCue.CountdownBeep]. */
     const val BEEP_SECONDS = 3L
 
+    /** Returns the cues to play for the transition from [previous] to [current]; empty if none. */
     fun detect(previous: TimerState, current: TimerState): List<SoundCue> = when (current) {
         is TimerState.Running -> if (entersNewPhase(previous, current)) listOf(SoundCue.PhaseChange) else emptyList()
         is TimerState.Countdown -> if (entersBeepSecond(previous, current)) listOf(SoundCue.CountdownBeep) else emptyList()
@@ -29,10 +30,7 @@ object SoundCueDetector {
 
     private fun entersBeepSecond(previous: TimerState, current: TimerState.Countdown): Boolean {
         if (previous !is TimerState.Countdown) return false
-        val previousSecond = displayedSecond(previous.remainingMs)
-        val currentSecond = displayedSecond(current.remainingMs)
-        return currentSecond < previousSecond && currentSecond <= BEEP_SECONDS
+        val currentSecond = current.remainingSeconds
+        return currentSecond < previous.remainingSeconds && currentSecond <= BEEP_SECONDS
     }
-
-    private fun displayedSecond(remainingMs: Long): Long = (remainingMs + 999) / 1000
 }
