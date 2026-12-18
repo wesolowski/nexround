@@ -51,8 +51,8 @@ import kotlinx.coroutines.launch
  * [Dispatchers.Main] and the bound control methods are annotated [MainThread],
  * so the loop and control calls never touch the controller concurrently.
  *
- * The active timer is persisted on every start, pause, resume and phase entry and cleared when
- * it ends. The service is sticky: after the system ends the process, the restarted
+ * The active timer is persisted on every start, pause, resume, phase entry and 3-s countdown
+ * mark and cleared when it ends. The service is sticky: after the system ends the process, the restarted
  * service rebuilds the timer from the persisted state and the time elapsed since.
  */
 class TimerService : Service() {
@@ -116,7 +116,8 @@ class TimerService : Service() {
     /**
      * Rebuilds a timer persisted before the previous process ended. A snapshot from an
      * earlier boot, or one left behind by a force stop of the user, is discarded. Sound cues
-     * compare against the persisted state, so a restore within the same phase stays silent.
+     * compare against the persisted state, which is written on every phase entry and at every
+     * 3-s countdown mark, so a restore replays no cue that already played before the process ended.
      * The service enters the foreground before the timer is rebuilt, so a refused promotion
      * leaves no sound, wake lock or notification behind. Without anything to continue, a
      * service restarted by the system stops itself again.
