@@ -15,7 +15,7 @@ class TimerSnapshotTest {
 
     private val workout = Workout(
         name = "Tabata",
-        phases = listOf(Phase(name = "Work", durationMs = 20_000, type = PhaseType.WORK, colorHex = "#FF0000")),
+        phases = listOf(Phase(name = "Work", durationMs = 20_000, type = PhaseType.WORK)),
         rounds = 8,
     )
 

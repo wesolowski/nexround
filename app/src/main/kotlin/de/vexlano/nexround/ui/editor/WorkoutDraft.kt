@@ -1,6 +1,5 @@
 package de.vexlano.nexround.ui.editor
 
-import de.vexlano.nexround.data.BuiltInWorkouts
 import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.domain.Phase
 import de.vexlano.nexround.domain.PhaseType
@@ -34,7 +33,7 @@ data class WorkoutDraft(
         else -> null
     }
 
-    /** An endless user workout with phase colors derived from the phase type. Requires a valid draft. */
+    /** An endless user workout built from the draft. Requires a valid draft. */
     fun toWorkout(): Workout {
         val error = validate()
         require(error == null) { "Draft is invalid: $error" }
@@ -47,7 +46,6 @@ data class WorkoutDraft(
                     name = it.name.trim(),
                     durationMs = requireNotNull(durationMsOf(it)),
                     type = it.type,
-                    colorHex = BuiltInWorkouts.colorFor(it.type),
                 )
             },
             rounds = null,

@@ -7,7 +7,7 @@ import kotlin.test.assertNull
 
 class WorkoutTest {
 
-    private fun phase(name: String, durationMs: Long) = Phase(name = name, durationMs = durationMs, type = PhaseType.WORK, colorHex = "#FF0000")
+    private fun phase(name: String, durationMs: Long) = Phase(name = name, durationMs = durationMs, type = PhaseType.WORK)
 
     @Test
     fun `totalDurationMs sums all phases multiplied by rounds`() {

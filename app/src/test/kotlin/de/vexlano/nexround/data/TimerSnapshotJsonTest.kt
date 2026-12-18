@@ -7,14 +7,15 @@ import de.vexlano.nexround.domain.Workout
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class TimerSnapshotJsonTest {
 
     private val workout = Workout(
         name = "Boxen",
         phases = listOf(
-            Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK, colorHex = "#FF0000"),
-            Phase(name = "Pause", durationMs = 60_000, type = PhaseType.REST, colorHex = "#00FF00"),
+            Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK),
+            Phase(name = "Pause", durationMs = 60_000, type = PhaseType.REST),
         ),
         rounds = null,
     )
@@ -40,6 +41,17 @@ class TimerSnapshotJsonTest {
         val snapshot = TimerSnapshot(TimerState.Countdown(workout, remainingMs = 4_000), anchorMs = 5, bootCount = 3)
 
         assertEquals(snapshot, TimerSnapshotJson.decode(TimerSnapshotJson.encode(snapshot)))
+    }
+
+    @Test
+    fun `snapshot stored with phase colours still restores`() {
+        val snapshot = TimerSnapshot(running, anchorMs = 987_654, bootCount = 7)
+        val stored = TimerSnapshotJson.encode(snapshot)
+            .replace("\"type\":\"WORK\"", "\"type\":\"WORK\",\"colorHex\":\"#E53935\"")
+            .replace("\"type\":\"REST\"", "\"type\":\"REST\",\"colorHex\":\"#43A047\"")
+
+        assertTrue(stored.contains("colorHex"))
+        assertEquals(snapshot, TimerSnapshotJson.decode(stored))
     }
 
     @Test

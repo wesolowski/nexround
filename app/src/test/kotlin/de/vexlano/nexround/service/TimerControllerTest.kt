@@ -19,8 +19,8 @@ class TimerControllerTest {
     private val tabata = Workout(
         name = "Tabata",
         phases = listOf(
-            Phase(name = "Work", durationMs = 5_000, type = PhaseType.WORK, colorHex = "#FF0000"),
-            Phase(name = "Rest", durationMs = 5_000, type = PhaseType.REST, colorHex = "#00FF00"),
+            Phase(name = "Work", durationMs = 5_000, type = PhaseType.WORK),
+            Phase(name = "Rest", durationMs = 5_000, type = PhaseType.REST),
         ),
         rounds = 3,
     )

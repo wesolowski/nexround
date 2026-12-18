@@ -12,8 +12,8 @@ import kotlin.test.assertTrue
 
 class TimerDisplayTest {
 
-    private val round = Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK, colorHex = "#E53935")
-    private val rest = Phase(name = "Pause", durationMs = 60_000, type = PhaseType.REST, colorHex = "#43A047")
+    private val round = Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK)
+    private val rest = Phase(name = "Pause", durationMs = 60_000, type = PhaseType.REST)
     private val boxing = Workout(name = "Boxen", phases = listOf(round, rest), rounds = null)
     private val finite = Workout(name = "Sparring", phases = listOf(round, rest), rounds = 3)
 

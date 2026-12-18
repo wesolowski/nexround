@@ -13,8 +13,8 @@ class SnapshotPersistPolicyTest {
     private val workout = Workout(
         name = "Boxen",
         phases = listOf(
-            Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK, colorHex = "#FF0000"),
-            Phase(name = "Pause", durationMs = 60_000, type = PhaseType.REST, colorHex = "#00FF00"),
+            Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK),
+            Phase(name = "Pause", durationMs = 60_000, type = PhaseType.REST),
         ),
         rounds = null,
     )

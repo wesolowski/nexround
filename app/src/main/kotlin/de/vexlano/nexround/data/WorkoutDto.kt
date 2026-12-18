@@ -23,7 +23,6 @@ data class PhaseDto(
     val name: String,
     val durationMs: Long,
     val type: String,
-    val colorHex: String,
 )
 
 fun Workout.toDto(): WorkoutDto = WorkoutDto(
@@ -40,7 +39,6 @@ fun Phase.toDto(): PhaseDto = PhaseDto(
     name = name,
     durationMs = durationMs,
     type = type.name,
-    colorHex = colorHex,
 )
 
 /**
@@ -62,5 +60,4 @@ fun PhaseDto.toDomain(): Phase = Phase(
     name = name,
     durationMs = durationMs,
     type = PhaseType.valueOf(type),
-    colorHex = colorHex,
 )
