@@ -54,6 +54,10 @@ kotlin {
     }
 }
 
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/main/res/raw").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
