@@ -67,4 +67,20 @@ class SettingsRepositoryTest {
 
         assertTrue(repository.showRounds.first())
     }
+
+    @Test
+    fun `countdown before each phase is off by default`() = runBlocking {
+        assertFalse(repository.countdownBeforeEachPhase.first())
+    }
+
+    @Test
+    fun `countdown before each phase switch is stored and survives a new repository instance`() = runBlocking {
+        repository.setCountdownBeforeEachPhase(true)
+
+        assertTrue(SettingsRepository(dataStore).countdownBeforeEachPhase.first())
+
+        repository.setCountdownBeforeEachPhase(false)
+
+        assertFalse(repository.countdownBeforeEachPhase.first())
+    }
 }

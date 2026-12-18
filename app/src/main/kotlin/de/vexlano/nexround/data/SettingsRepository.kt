@@ -30,15 +30,26 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[SHOW_ROUNDS_KEY] = show }
     }
 
+    /** Whether the countdown cue also plays in the last seconds of every phase; off by default. */
+    val countdownBeforeEachPhase: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[COUNTDOWN_BEFORE_EACH_PHASE_KEY] ?: DEFAULT_COUNTDOWN_BEFORE_EACH_PHASE
+    }
+
+    suspend fun setCountdownBeforeEachPhase(enabled: Boolean) {
+        dataStore.edit { it[COUNTDOWN_BEFORE_EACH_PHASE_KEY] = enabled }
+    }
+
     companion object {
         const val COUNTDOWN_OFF = 0
         const val DEFAULT_COUNTDOWN_SECONDS = 5
         val COUNTDOWN_RANGE = 5..30
         const val DEFAULT_SHOW_ROUNDS = true
+        const val DEFAULT_COUNTDOWN_BEFORE_EACH_PHASE = false
 
         fun isValidCountdown(seconds: Int): Boolean = seconds == COUNTDOWN_OFF || seconds in COUNTDOWN_RANGE
 
         private val COUNTDOWN_KEY = intPreferencesKey("countdown_seconds")
         private val SHOW_ROUNDS_KEY = booleanPreferencesKey("show_rounds")
+        private val COUNTDOWN_BEFORE_EACH_PHASE_KEY = booleanPreferencesKey("countdown_before_each_phase")
     }
 }
