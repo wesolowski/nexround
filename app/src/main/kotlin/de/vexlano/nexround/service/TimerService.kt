@@ -63,6 +63,7 @@ class TimerService : Service() {
     private var lastShownText: String? = null
     private var previousState: TimerState = TimerState.Idle
     private var isStarted = false
+    private val foreground = ForegroundTracker()
     private var restoreJob: Job? = null
     private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val snapshotRepository by lazy { TimerSnapshotRepository(appDataStore) }
@@ -108,8 +109,11 @@ class TimerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         isStarted = true
-        if (!tryStartForeground()) return START_NOT_STICKY
-        if (restoreJob?.isCompleted == true && controller.state.value is TimerState.Idle) finishAndStop()
+        if (ServiceStartPolicy.stopsOnStartCommand(restoreJob?.isCompleted == true, controller.state.value)) {
+            finishAndStop()
+        } else if (!tryStartForeground()) {
+            return START_NOT_STICKY
+        }
         return START_STICKY
     }
 
@@ -135,17 +139,19 @@ class TimerService : Service() {
         } else if (snapshot != null && !restorable && controller.state.value is TimerState.Idle) {
             snapshotRepository.clear()
         }
-        when (controller.state.value) {
-            is TimerState.Running, is TimerState.Countdown -> if (enterForeground()) startLoop()
+        when (ServiceStartPolicy.afterRestore(controller.state.value, isStarted)) {
+            RestoreAction.PROMOTE_AND_RUN -> if (enterForeground()) startLoop()
 
-            is TimerState.Paused -> enterForeground()
+            RestoreAction.PROMOTE -> enterForeground()
 
-            TimerState.Finished -> {
+            RestoreAction.FINISH -> {
                 clearSnapshot()
                 finishAndStop()
             }
 
-            TimerState.Idle -> if (isStarted) finishAndStop()
+            RestoreAction.STOP -> finishAndStop()
+
+            RestoreAction.NONE -> Unit
         }
     }
 
@@ -165,10 +171,15 @@ class TimerService : Service() {
         return PreviousExit.of(reason)
     }
 
+    /**
+     * Starts the service, unless it is already started, and promotes it to the foreground.
+     * Returns `false` when the system refused either step; the start is then abandoned.
+     */
     private fun enterForeground(state: TimerState = controller.state.value): Boolean {
         if (!isStarted) {
             try {
                 ContextCompat.startForegroundService(this, Intent(this, TimerService::class.java))
+                isStarted = true
             } catch (e: IllegalStateException) {
                 if (!isStartNotAllowed(e)) throw e
                 abandonStart()
@@ -179,24 +190,31 @@ class TimerService : Service() {
     }
 
     /**
-     * Promotes the service to the foreground. When the system refuses a start from the
-     * background, the service stops itself and keeps the persisted timer, so the next app
-     * start restores it instead of the system restarting the service over and over.
+     * Promotes the service to the foreground, at most once until it leaves the foreground again.
+     * When the system refuses a start from the background, the service stops itself and keeps
+     * the persisted timer, so the next app start restores it instead of the system restarting
+     * the service over and over.
      */
-    private fun tryStartForeground(state: TimerState = controller.state.value): Boolean = try {
-        startForeground(NOTIFICATION_ID, buildNotification(state))
-        true
-    } catch (e: IllegalStateException) {
-        if (!isStartNotAllowed(e)) throw e
-        abandonStart()
-        false
+    private fun tryStartForeground(state: TimerState = controller.state.value): Boolean = foreground.promoteOnce {
+        try {
+            startForeground(NOTIFICATION_ID, buildNotification(state))
+            true
+        } catch (e: IllegalStateException) {
+            if (!isStartNotAllowed(e)) throw e
+            abandonStart()
+            false
+        }
     }
 
+    /** Gives up a refused start: no tick loop, notification or wake lock stays behind, even while the UI is bound. */
     private fun abandonStart() {
         isStarted = false
         restoreJob?.cancel()
         stopLoop()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        foreground.left()
         notificationManager().cancel(NOTIFICATION_ID)
+        if (wakeLock.isHeld) wakeLock.release()
         stopSelf()
     }
 
@@ -232,8 +250,10 @@ class TimerService : Service() {
     @MainThread
     fun start(workout: Workout, leadInMs: Long = 0) {
         if (!controller.start(workout, leadInMs)) return
-        ContextCompat.startForegroundService(this, Intent(this, TimerService::class.java))
-        startForeground(NOTIFICATION_ID, buildNotification(controller.state.value))
+        if (!enterForeground()) {
+            controller.reset()
+            return
+        }
         saveSnapshot()
         startLoop()
     }
@@ -297,6 +317,8 @@ class TimerService : Service() {
     private fun finishAndStop() {
         stopLoop()
         stopForeground(STOP_FOREGROUND_REMOVE)
+        foreground.left()
+        isStarted = false
         stopSelf()
     }
 
