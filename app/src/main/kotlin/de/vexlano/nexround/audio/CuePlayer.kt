@@ -42,11 +42,11 @@ class CuePlayer(context: Context) {
         .build()
         .apply { setOnLoadCompleteListener { _, sampleId, status -> onLoadComplete(sampleId, status) } }
 
-    private val phaseChangeSampleId = soundPool.load(context, R.raw.phase_change, 1)
-    private val countdownBeepSampleId = soundPool.load(context, R.raw.countdown_beep, 1)
+    private val phaseChangeSampleId = soundPool.load(context, R.raw.box_gong, 1)
+    private val startCountdownSampleId = soundPool.load(context, R.raw.start_countdown, 1)
 
-    private val phaseChangeHoldMs = focusHoldMs(context, R.raw.phase_change, PHASE_CHANGE_FALLBACK_HOLD_MS)
-    private val countdownBeepHoldMs = focusHoldMs(context, R.raw.countdown_beep, COUNTDOWN_BEEP_FALLBACK_HOLD_MS)
+    private val phaseChangeHoldMs = focusHoldMs(context, R.raw.box_gong, PHASE_CHANGE_FALLBACK_HOLD_MS)
+    private val startCountdownHoldMs = focusHoldMs(context, R.raw.start_countdown, START_COUNTDOWN_FALLBACK_HOLD_MS)
 
     private val handler = Handler(Looper.getMainLooper())
     private val abandonFocus = Runnable { audioManager.abandonAudioFocusRequest(focusRequest) }
@@ -82,12 +82,12 @@ class CuePlayer(context: Context) {
 
     private fun sampleId(cue: SoundCue): Int = when (cue) {
         SoundCue.PhaseChange -> phaseChangeSampleId
-        SoundCue.CountdownBeep -> countdownBeepSampleId
+        SoundCue.StartCountdown -> startCountdownSampleId
     }
 
     private fun holdMs(cue: SoundCue): Long = when (cue) {
         SoundCue.PhaseChange -> phaseChangeHoldMs
-        SoundCue.CountdownBeep -> countdownBeepHoldMs
+        SoundCue.StartCountdown -> startCountdownHoldMs
     }
 
     private fun focusHoldMs(context: Context, @RawRes resId: Int, fallbackMs: Long): Long = runCatching {
@@ -104,7 +104,7 @@ class CuePlayer(context: Context) {
 
     companion object {
         private const val FOCUS_MARGIN_MS = 300L
-        private const val PHASE_CHANGE_FALLBACK_HOLD_MS = 1_500L
-        private const val COUNTDOWN_BEEP_FALLBACK_HOLD_MS = 400L
+        private const val PHASE_CHANGE_FALLBACK_HOLD_MS = 1_300L
+        private const val START_COUNTDOWN_FALLBACK_HOLD_MS = 3_300L
     }
 }

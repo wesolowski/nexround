@@ -1,7 +1,7 @@
 package de.vexlano.nexround.domain
 
 /** Audible signal derived from a state transition. */
-enum class SoundCue { PhaseChange, CountdownBeep }
+enum class SoundCue { PhaseChange, StartCountdown }
 
 /**
  * Derives [SoundCue]s by comparing the previous and the current [TimerState].
@@ -9,13 +9,13 @@ enum class SoundCue { PhaseChange, CountdownBeep }
  */
 object SoundCueDetector {
 
-    /** Number of final lead-in seconds that each produce a [SoundCue.CountdownBeep]. */
-    const val BEEP_SECONDS = 3L
+    /** Remaining lead-in seconds at which the single [SoundCue.StartCountdown] starts. */
+    const val COUNTDOWN_CUE_SECONDS = 3L
 
     /** Returns the cues to play for the transition from [previous] to [current]; empty if none. */
     fun detect(previous: TimerState, current: TimerState): List<SoundCue> = when (current) {
         is TimerState.Running -> if (entersNewPhase(previous, current)) listOf(SoundCue.PhaseChange) else emptyList()
-        is TimerState.Countdown -> if (entersBeepSecond(previous, current)) listOf(SoundCue.CountdownBeep) else emptyList()
+        is TimerState.Countdown -> if (reachesCountdownCue(previous, current)) listOf(SoundCue.StartCountdown) else emptyList()
         is TimerState.Paused, TimerState.Idle, TimerState.Finished -> emptyList()
     }
 
@@ -28,9 +28,7 @@ object SoundCueDetector {
         is TimerState.Paused, TimerState.Finished -> false
     }
 
-    private fun entersBeepSecond(previous: TimerState, current: TimerState.Countdown): Boolean {
-        if (previous !is TimerState.Countdown) return false
-        val currentSecond = current.remainingSeconds
-        return currentSecond < previous.remainingSeconds && currentSecond <= BEEP_SECONDS
-    }
+    private fun reachesCountdownCue(previous: TimerState, current: TimerState.Countdown): Boolean = previous is TimerState.Countdown &&
+        previous.remainingSeconds > COUNTDOWN_CUE_SECONDS &&
+        current.remainingSeconds <= COUNTDOWN_CUE_SECONDS
 }
