@@ -1,0 +1,134 @@
+package de.vexlano.nexround.ui.timer
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import de.vexlano.nexround.R
+
+/** Timer for one workout, readable from a distance. Renders [display] only. */
+@Composable
+fun TimerScreen(
+    display: TimerDisplay,
+    onStart: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onStop: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val background = display.backgroundArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.background
+    val content = if (display.backgroundArgb != null) Color.White else MaterialTheme.colorScheme.onBackground
+    CompositionLocalProvider(LocalContentColor provides content) {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .background(background)
+                .safeDrawingPadding()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(text = display.workoutName, style = MaterialTheme.typography.headlineSmall)
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = headline(display),
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = display.countdownSeconds?.toString() ?: display.timeText,
+                fontSize = if (display.countdownSeconds != null) 180.sp else 100.sp,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
+                maxLines = 1,
+            )
+            display.round?.let { round ->
+                Text(
+                    text = display.totalRounds?.let { stringResource(R.string.timer_round_of, round, it) }
+                        ?: stringResource(R.string.timer_round, round),
+                    style = MaterialTheme.typography.headlineMedium,
+                )
+            }
+            display.nextPhaseName?.let {
+                Text(
+                    text = stringResource(R.string.timer_next, it),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Controls(display, onStart, onPause, onResume, onStop)
+        }
+    }
+}
+
+@Composable
+private fun headline(display: TimerDisplay): String = when (display.status) {
+    TimerStatus.PAUSED -> stringResource(R.string.timer_paused)
+    TimerStatus.FINISHED -> stringResource(R.string.timer_finished)
+    TimerStatus.IDLE, TimerStatus.COUNTDOWN, TimerStatus.RUNNING -> display.phaseName.orEmpty()
+}
+
+@Composable
+private fun Controls(
+    display: TimerDisplay,
+    onStart: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onStop: () -> Unit,
+) {
+    val buttonModifier = Modifier.height(72.dp)
+    if (display.canStart) {
+        Button(onClick = onStart, modifier = buttonModifier.fillMaxWidth()) {
+            Text(text = stringResource(R.string.action_start), fontSize = 24.sp)
+        }
+        return
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Button(
+            onClick = if (display.canResume) onResume else onPause,
+            enabled = display.canPause || display.canResume,
+            modifier = buttonModifier.weight(1f),
+        ) {
+            Text(
+                text = stringResource(if (display.canResume) R.string.action_resume else R.string.action_pause),
+                fontSize = 24.sp,
+            )
+        }
+        OutlinedButton(
+            onClick = onStop,
+            enabled = display.canStop,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalContentColor.current),
+            border = BorderStroke(2.dp, LocalContentColor.current),
+            modifier = buttonModifier.weight(1f),
+        ) {
+            Text(text = stringResource(R.string.action_stop), fontSize = 24.sp)
+        }
+    }
+}

@@ -1,0 +1,97 @@
+package de.vexlano.nexround
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import de.vexlano.nexround.ui.MainViewModel
+import de.vexlano.nexround.ui.NexRoundApp
+import de.vexlano.nexround.ui.editor.EditorViewModel
+import de.vexlano.nexround.ui.settings.SettingsViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: MainViewModel by viewModels()
+    private val editorViewModel: EditorViewModel by viewModels()
+    private val settingsViewModel: SettingsViewModel by viewModels()
+
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        viewModel.start()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.uiState
+                    .map { it.timer?.isActive == true }
+                    .distinctUntilChanged()
+                    .collect(::keepScreenOn)
+            }
+        }
+        setContent {
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
+            val editorState by editorViewModel.editor.state.collectAsStateWithLifecycle()
+            val settings by settingsViewModel.state.collectAsStateWithLifecycle()
+            NexRoundApp(
+                state = state,
+                editorState = editorState,
+                editor = editorViewModel.editor,
+                settings = settings,
+                onSelect = viewModel::select,
+                onBack = viewModel::back,
+                onStart = ::startTimer,
+                onPause = viewModel::pause,
+                onResume = viewModel::resume,
+                onStop = viewModel::stop,
+                onNew = editorViewModel.editor::newWorkout,
+                onEdit = editorViewModel.editor::edit,
+                onCopy = editorViewModel::copy,
+                onDelete = viewModel::delete,
+                onOpenSettings = settingsViewModel::open,
+                onCountdown = settingsViewModel::setCountdownSeconds,
+                onCloseSettings = settingsViewModel::close,
+            )
+        }
+    }
+
+    /** Asks for the notification permission first on API 33+; the timer starts either way. */
+    private fun startTimer() {
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.start()
+        }
+    }
+
+    private fun keepScreenOn(enabled: Boolean) {
+        if (enabled) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+}
