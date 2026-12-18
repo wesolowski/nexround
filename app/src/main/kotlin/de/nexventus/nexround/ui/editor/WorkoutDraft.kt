@@ -1,0 +1,120 @@
+package de.nexventus.nexround.ui.editor
+
+import de.nexventus.nexround.data.BuiltInWorkouts
+import de.nexventus.nexround.domain.Phase
+import de.nexventus.nexround.domain.PhaseType
+import de.nexventus.nexround.domain.Workout
+import java.util.UUID
+
+/** A phase as typed into the editor; [minutes] and [seconds] hold the raw digit input. */
+data class PhaseDraft(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val minutes: String,
+    val seconds: String,
+    val type: PhaseType,
+)
+
+/** A workout as typed into the editor; becomes a [Workout] via [WorkoutDraft.toWorkout] once valid. */
+data class WorkoutDraft(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val phases: List<PhaseDraft>,
+) {
+    /** The first problem preventing a save, or `null` when the draft is valid. */
+    fun validate(): EditorError? = when {
+        name.isBlank() -> EditorError.NAME_EMPTY
+        phases.isEmpty() -> EditorError.NO_PHASES
+        phases.any { it.name.isBlank() } -> EditorError.PHASE_NAME_EMPTY
+        phases.any { durationMsOf(it) == null } -> EditorError.DURATION_INVALID
+        phases.sumOf { durationMsOf(it) ?: 0L } > Workout.MAX_TOTAL_DURATION_MS -> EditorError.TOO_LONG
+        else -> null
+    }
+
+    /** An endless user workout with phase colors derived from the phase type. Requires a valid draft. */
+    fun toWorkout(): Workout {
+        val error = validate()
+        require(error == null) { "Draft is invalid: $error" }
+        return Workout(
+            id = id,
+            name = name.trim(),
+            phases = phases.map {
+                Phase(
+                    id = it.id,
+                    name = it.name.trim(),
+                    durationMs = requireNotNull(durationMsOf(it)),
+                    type = it.type,
+                    colorHex = BuiltInWorkouts.colorFor(it.type),
+                )
+            },
+            rounds = null,
+            isBuiltIn = false,
+        )
+    }
+
+    fun addPhase(): WorkoutDraft = copy(phases = phases + defaultPhase(if (phases.lastOrNull()?.type == PhaseType.WORK) PhaseType.REST else PhaseType.WORK))
+
+    fun removePhase(index: Int): WorkoutDraft = copy(phases = phases.filterIndexed { i, _ -> i != index })
+
+    /** Swaps the phase at [index] with its neighbour [offset] steps away; out-of-range moves are ignored. */
+    fun movePhase(index: Int, offset: Int): WorkoutDraft {
+        val target = index + offset
+        if (index !in phases.indices || target !in phases.indices) return this
+        val reordered = phases.toMutableList()
+        reordered[index] = phases[target]
+        reordered[target] = phases[index]
+        return copy(phases = reordered)
+    }
+
+    fun updatePhase(index: Int, transform: (PhaseDraft) -> PhaseDraft): WorkoutDraft = copy(phases = phases.mapIndexed { i, phase -> if (i == index) transform(phase) else phase })
+
+    companion object {
+        const val MAX_MINUTES_DIGITS = 3
+        const val MAX_SECONDS_DIGITS = 2
+        private const val MAX_SECONDS = 59
+
+        /** A new workout with a single work phase. */
+        fun empty(): WorkoutDraft = WorkoutDraft(name = "", phases = listOf(defaultPhase(PhaseType.WORK)))
+
+        /** Draft for editing [workout] in place; ids are kept so saving replaces it. */
+        fun of(workout: Workout): WorkoutDraft = WorkoutDraft(
+            id = workout.id,
+            name = workout.name,
+            phases = workout.phases.map { phaseOf(it, it.id) },
+        )
+
+        /** Draft for a new workout named [name] with the phases of [workout] under new ids. */
+        fun copyOf(workout: Workout, name: String): WorkoutDraft = WorkoutDraft(
+            name = name,
+            phases = workout.phases.map { phaseOf(it, UUID.randomUUID().toString()) },
+        )
+
+        /** Keeps only digits of [text], cut to [maxLength]. */
+        fun digits(text: String, maxLength: Int): String = text.filter { it in '0'..'9' }.take(maxLength)
+
+        /** Duration of [phase] in ms, or `null` when the input is not a duration of at least one second. */
+        fun durationMsOf(phase: PhaseDraft): Long? {
+            val minutes = phase.minutes.ifEmpty { "0" }.toLongOrNull() ?: return null
+            val seconds = phase.seconds.ifEmpty { "0" }.toLongOrNull() ?: return null
+            if (seconds > MAX_SECONDS) return null
+            val durationMs = (minutes * 60 + seconds) * 1000
+            return durationMs.takeIf { it >= Phase.MIN_DURATION_MS }
+        }
+
+        private fun phaseOf(phase: Phase, id: String) = PhaseDraft(
+            id = id,
+            name = phase.name,
+            minutes = (phase.durationSeconds / 60).toString(),
+            seconds = (phase.durationSeconds % 60).toString().padStart(2, '0'),
+            type = phase.type,
+        )
+
+        private fun defaultPhase(type: PhaseType) = when (type) {
+            PhaseType.REST -> PhaseDraft(name = "Pause", minutes = "1", seconds = "00", type = type)
+            PhaseType.WORK, PhaseType.PREP -> PhaseDraft(name = "Runde", minutes = "3", seconds = "00", type = type)
+        }
+    }
+}
+
+/** Reasons a draft cannot be saved; shown as a message instead of failing. */
+enum class EditorError { NAME_EMPTY, NO_PHASES, PHASE_NAME_EMPTY, DURATION_INVALID, TOO_LONG }

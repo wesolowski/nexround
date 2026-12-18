@@ -1,0 +1,118 @@
+package de.nexventus.nexround.ui
+
+import android.app.Application
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.os.IBinder
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import de.nexventus.nexround.data.SettingsRepository
+import de.nexventus.nexround.data.WorkoutRepository
+import de.nexventus.nexround.data.appDataStore
+import de.nexventus.nexround.domain.TimerState
+import de.nexventus.nexround.domain.Workout
+import de.nexventus.nexround.service.TimerService
+import de.nexventus.nexround.ui.timer.TimerDisplay
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/**
+ * Binds to [TimerService] for its whole lifetime and exposes the screen state.
+ * The service is started as a foreground service by [TimerService.start], so a
+ * running workout outlives this binding.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class MainViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val workoutRepository = WorkoutRepository(application.appDataStore)
+    private val settingsRepository = SettingsRepository(application.appDataStore)
+    private val service = MutableStateFlow<TimerService?>(null)
+    private val selected = MutableStateFlow<Workout?>(null)
+
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            service.value = (binder as TimerService.LocalBinder).service
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            service.value = null
+        }
+    }
+
+    private val timerState = service
+        .flatMapLatest { it?.state ?: flowOf(TimerState.Idle) }
+        .onEach { state -> TimerDisplay.activeWorkout(state)?.let { selected.value = it } }
+
+    val uiState: StateFlow<MainUiState> = combine(workoutRepository.workouts, selected, timerState, MainUiState::resolve)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MainUiState(emptyList(), null))
+
+    init {
+        application.bindService(Intent(application, TimerService::class.java), connection, Context.BIND_AUTO_CREATE)
+    }
+
+    fun select(workout: Workout) {
+        selected.value = workout
+    }
+
+    /** Returns to the list; swallowed while a workout is in progress so it cannot be left by accident. */
+    fun back() {
+        when (MainDecisions.back(service.value?.state?.value ?: TimerState.Idle)) {
+            BackAction.IGNORE -> return
+            BackAction.RESET_AND_TO_LIST -> service.value?.reset()
+            BackAction.TO_LIST -> Unit
+        }
+        selected.value = null
+    }
+
+    /**
+     * Starts the selected workout after the configured countdown. A tap before the
+     * service is bound is queued until the binding arrives; a tap while a workout is
+     * in progress is ignored.
+     */
+    fun start() {
+        val workout = selected.value ?: return
+        viewModelScope.launch {
+            val leadInMs = settingsRepository.countdownSeconds.first() * 1000L
+            val timer = service.filterNotNull().first()
+            if (MainDecisions.canStart(timer.state.value)) timer.start(workout, leadInMs)
+        }
+    }
+
+    /** Deletes a saved workout; presets are kept. */
+    fun delete(workout: Workout) {
+        if (workout.isBuiltIn) return
+        viewModelScope.launch { workoutRepository.delete(workout.id) }
+    }
+
+    fun pause() {
+        service.value?.pause()
+    }
+
+    fun resume() {
+        service.value?.resume()
+    }
+
+    fun stop() {
+        service.value?.reset()
+    }
+
+    override fun onCleared() {
+        getApplication<Application>().unbindService(connection)
+    }
+
+    private companion object {
+        const val STOP_TIMEOUT_MS = 5_000L
+    }
+}
