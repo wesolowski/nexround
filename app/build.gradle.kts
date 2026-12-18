@@ -58,6 +58,10 @@ tasks.withType<Test>().configureEach {
     inputs.dir("src/main/res/raw").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+tasks.named("check") {
+    dependsOn("lintRelease")
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
