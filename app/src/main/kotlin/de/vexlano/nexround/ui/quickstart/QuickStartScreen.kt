@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
@@ -38,14 +40,16 @@ import de.vexlano.nexround.ui.CountdownPicker
 import de.vexlano.nexround.ui.timer.TimerDisplay
 
 /**
- * Start screen: work and rest time, start countdown and a start button for an endless
- * interval workout, plus the way to the templates. Renders [settings] and forwards every input.
+ * Start screen: a list of phase times labelled only by their number, start countdown and a
+ * start button for an endless interval workout, plus the way to the templates. Renders
+ * [settings] and forwards every input; start is disabled while no phase is longer than zero.
  */
 @Composable
 fun QuickStartScreen(
     settings: QuickStartSettings,
-    onStepWork: (Int) -> Unit,
-    onStepRest: (Int) -> Unit,
+    onStepPhase: (index: Int, steps: Int) -> Unit,
+    onAddPhase: () -> Unit,
+    onRemovePhase: (Int) -> Unit,
     onCountdown: (Int) -> Unit,
     onStart: () -> Unit,
     onLoadTemplate: () -> Unit,
@@ -67,14 +71,29 @@ fun QuickStartScreen(
                 Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
             }
         }
-        DurationStepper(label = stringResource(R.string.editor_type_work), seconds = settings.workSeconds, onStep = onStepWork)
-        DurationStepper(label = stringResource(R.string.editor_type_rest), seconds = settings.restSeconds, onStep = onStepRest)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            settings.phaseSeconds.forEachIndexed { index, seconds ->
+                PhaseStepper(
+                    number = index + 1,
+                    seconds = seconds,
+                    onStep = { steps -> onStepPhase(index, steps) },
+                    onRemove = if (settings.canRemovePhase) ({ onRemovePhase(index) }) else null,
+                )
+            }
+            FilledTonalIconButton(
+                onClick = onAddPhase,
+                enabled = settings.canAddPhase,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.action_add_phase))
+            }
+        }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(text = stringResource(R.string.settings_countdown), style = MaterialTheme.typography.titleMedium)
             CountdownPicker(selectedSeconds = settings.countdownSeconds, onSelect = onCountdown)
         }
         Spacer(modifier = Modifier.height(8.dp))
-        Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(72.dp)) {
+        Button(onClick = onStart, enabled = settings.canStart, modifier = Modifier.fillMaxWidth().height(72.dp)) {
             Icon(Icons.Filled.PlayArrow, contentDescription = null)
             Text(
                 text = stringResource(R.string.action_start),
@@ -92,9 +111,15 @@ fun QuickStartScreen(
 }
 
 @Composable
-private fun DurationStepper(label: String, seconds: Int, onStep: (Int) -> Unit) {
+private fun PhaseStepper(number: Int, seconds: Int, onStep: (Int) -> Unit, onRemove: (() -> Unit)?) {
+    val label = stringResource(R.string.quick_start_phase, number)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(text = label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(
+            text = number.toString(),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f).clearAndSetSemantics {},
+        )
         val decrease = stringResource(R.string.action_decrease, label)
         FilledTonalIconButton(onClick = { onStep(-1) }, modifier = Modifier.semantics { contentDescription = decrease }) {
             Text(text = MINUS, style = MaterialTheme.typography.titleLarge, modifier = Modifier.clearAndSetSemantics {})
@@ -104,10 +129,17 @@ private fun DurationStepper(label: String, seconds: Int, onStep: (Int) -> Unit) 
             fontSize = 40.sp,
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = 12.dp),
         )
         FilledTonalIconButton(onClick = { onStep(1) }) {
             Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.action_increase, label))
+        }
+        if (onRemove != null) {
+            IconButton(onClick = onRemove) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_remove_phase, label))
+            }
+        } else {
+            Spacer(modifier = Modifier.width(48.dp))
         }
     }
 }

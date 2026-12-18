@@ -16,15 +16,18 @@ class QuickStartViewModel(application: Application) : AndroidViewModel(applicati
 
     val state: StateFlow<QuickStartSettings?> = holder.state
 
-    /** Changes the work time by [steps] steps. */
-    fun stepWork(steps: Int) = holder.stepWork(steps)
+    /** Changes the phase at [index] by [steps] steps; a phase of zero is left out when the workout runs. */
+    fun stepPhase(index: Int, steps: Int) = holder.stepPhase(index, steps)
 
-    /** Changes the rest time by [steps] steps; zero rest leaves out the rest phase. */
-    fun stepRest(steps: Int) = holder.stepRest(steps)
+    /** Appends a phase, unless the maximum is reached. */
+    fun addPhase() = holder.addPhase()
+
+    /** Removes the phase at [index], unless it is the only one. */
+    fun removePhase(index: Int) = holder.removePhase(index)
 
     /** Sets the quick start countdown; values that are not a valid countdown are ignored. */
     fun setCountdown(seconds: Int) = holder.setCountdown(seconds)
 
-    /** The workout for the current values, or `null` while they are not loaded. */
+    /** The workout for the current values, or `null` while they are not loaded or no phase is longer than zero. */
     fun workout(): Workout? = holder.workout()
 }

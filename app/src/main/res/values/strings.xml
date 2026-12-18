@@ -51,4 +51,7 @@
     <string name="action_save_as_template">Als Vorlage speichern</string>
     <string name="action_decrease">%1$s kürzer</string>
     <string name="action_increase">%1$s länger</string>
+    <string name="quick_start_phase">Phase %1$d</string>
+    <string name="action_add_phase">Phase hinzufügen</string>
+    <string name="action_remove_phase">%1$s entfernen</string>
 </resources>
