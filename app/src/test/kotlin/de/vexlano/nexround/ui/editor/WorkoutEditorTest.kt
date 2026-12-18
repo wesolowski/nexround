@@ -42,7 +42,7 @@ class WorkoutEditorTest {
         assertNull(editor.state.value)
         val workout = saved.single()
         assertEquals("Sandsack", workout.name)
-        assertEquals(listOf("Arbeit" to 120_000L, "Pause" to 30_000L), workout.phases.map { it.name to it.durationMs })
+        assertEquals(listOf("Arbeit" to 120_000L, "" to 30_000L), workout.phases.map { it.name to it.durationMs })
         assertEquals(listOf(PhaseType.WORK, PhaseType.REST), workout.phases.map { it.type })
         assertNull(workout.rounds)
     }

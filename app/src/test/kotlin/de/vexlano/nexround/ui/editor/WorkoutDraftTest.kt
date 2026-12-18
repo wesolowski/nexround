@@ -35,8 +35,11 @@ class WorkoutDraftTest {
     }
 
     @Test
-    fun `blank phase name is rejected`() {
-        assertEquals(EditorError.PHASE_NAME_EMPTY, valid.copy(phases = listOf(phase(name = " "))).validate())
+    fun `phase name is optional and saved blank`() {
+        val draft = valid.copy(phases = listOf(phase(name = " ")))
+
+        assertNull(draft.validate())
+        assertEquals("", draft.toWorkout().phases.single().name)
     }
 
     @Test
@@ -124,6 +127,7 @@ class WorkoutDraftTest {
         val draft = WorkoutDraft.empty().addPhase().addPhase()
 
         assertEquals(listOf(PhaseType.WORK, PhaseType.REST, PhaseType.WORK), draft.phases.map { it.type })
+        assertTrue(draft.phases.all { it.name.isEmpty() })
     }
 
     @Test

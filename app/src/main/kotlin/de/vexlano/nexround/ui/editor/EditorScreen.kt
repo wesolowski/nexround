@@ -172,7 +172,6 @@ private fun PhaseCard(
 private fun messageOf(error: EditorError): Int = when (error) {
     EditorError.NAME_EMPTY -> R.string.editor_error_name
     EditorError.NO_PHASES -> R.string.editor_error_no_phases
-    EditorError.PHASE_NAME_EMPTY -> R.string.editor_error_phase_name
     EditorError.DURATION_INVALID -> R.string.editor_error_duration
     EditorError.TOO_LONG -> R.string.editor_error_too_long
 }

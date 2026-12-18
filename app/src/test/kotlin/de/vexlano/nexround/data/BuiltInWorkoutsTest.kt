@@ -45,6 +45,11 @@ class BuiltInWorkoutsTest {
     }
 
     @Test
+    fun `preset phases are unnamed so no phase text is shown`() {
+        assertTrue(BuiltInWorkouts.all.flatMap { it.phases }.all { it.name.isEmpty() })
+    }
+
+    @Test
     fun `phase colors follow phase type`() {
         BuiltInWorkouts.all.flatMap { it.phases }.forEach {
             assertEquals(BuiltInWorkouts.colorFor(it.type), it.colorHex)

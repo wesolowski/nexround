@@ -4,6 +4,7 @@ import java.util.UUID
 
 enum class PhaseType { WORK, REST, PREP }
 
+/** One timed segment of a workout. A blank [name] means the phase is unnamed and shows no text. */
 data class Phase(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
@@ -12,7 +13,6 @@ data class Phase(
     val colorHex: String,
 ) {
     init {
-        require(name.isNotBlank()) { "Phase name must not be blank" }
         require(durationMs >= MIN_DURATION_MS) {
             "Phase duration must be at least ${MIN_DURATION_MS}ms (got $durationMs)"
         }
@@ -22,6 +22,9 @@ data class Phase(
     }
 
     val durationSeconds: Int get() = (durationMs / 1000).toInt()
+
+    /** Trimmed [name] to show to the user, or `null` when the phase is unnamed and must show no text. */
+    val label: String? get() = name.trim().takeIf { it.isNotEmpty() }
 
     companion object {
         const val MIN_DURATION_MS = 1_000L

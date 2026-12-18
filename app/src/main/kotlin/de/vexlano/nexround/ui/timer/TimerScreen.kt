@@ -25,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.vexlano.nexround.R
 
-/** Timer for one workout, readable from a distance. Renders [display] only. */
+/** Timer for one workout, readable from a distance, on a plain grey background while active. Renders [display] only. */
 @Composable
 fun TimerScreen(
     display: TimerDisplay,
@@ -44,8 +43,9 @@ fun TimerScreen(
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val background = display.backgroundArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.background
-    val content = if (display.backgroundArgb != null) Color.White else MaterialTheme.colorScheme.onBackground
+    val colors = MaterialTheme.colorScheme
+    val background = if (display.isActive) colors.surfaceVariant else colors.background
+    val content = if (display.isActive) colors.onSurfaceVariant else colors.onBackground
     CompositionLocalProvider(LocalContentColor provides content) {
         Column(
             modifier = modifier

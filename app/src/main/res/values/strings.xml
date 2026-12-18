@@ -26,7 +26,7 @@
     <string name="editor_title">Workout</string>
     <string name="editor_copy_name">%1$s (Kopie)</string>
     <string name="editor_name">Name</string>
-    <string name="editor_phase_name">Phase</string>
+    <string name="editor_phase_name">Name (optional)</string>
     <string name="editor_minutes">Min</string>
     <string name="editor_seconds">Sek</string>
     <string name="editor_type_work">Arbeit</string>
@@ -37,11 +37,11 @@
     <string name="editor_remove_phase">Phase entfernen</string>
     <string name="editor_error_name">Bitte einen Namen eingeben.</string>
     <string name="editor_error_no_phases">Mindestens eine Phase anlegen.</string>
-    <string name="editor_error_phase_name">Jede Phase braucht einen Namen.</string>
     <string name="editor_error_duration">Jede Phase braucht eine Dauer von mindestens 0:01 (Sekunden 0–59).</string>
     <string name="editor_error_too_long">Eine Runde darf höchstens 4 Stunden dauern.</string>
     <string name="settings_title">Einstellungen</string>
     <string name="settings_countdown">Start-Countdown</string>
     <string name="settings_countdown_off">Aus</string>
     <string name="settings_countdown_seconds">%1$d s</string>
+    <string name="settings_show_rounds">Rundenanzeige</string>
 </resources>

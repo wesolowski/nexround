@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
                 onDelete = viewModel::delete,
                 onOpenSettings = settingsViewModel::open,
                 onCountdown = settingsViewModel::setCountdownSeconds,
+                onShowRounds = settingsViewModel::setShowRounds,
                 onCloseSettings = settingsViewModel::close,
             )
         }
