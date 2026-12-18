@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import de.vexlano.nexround.R
 import de.vexlano.nexround.data.SettingsRepository
+import de.vexlano.nexround.ui.BackButton
 
 /** Settings: default start countdown for new workouts and the quick start (off or 5 to 30 seconds), round counter on or off, countdown cue before each phase change on or off. */
 @Composable
@@ -35,6 +36,7 @@ fun SettingsScreen(
 ) {
     Column(modifier = modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            BackButton(onBack = onClose)
             Text(
                 text = stringResource(R.string.settings_title),
                 style = MaterialTheme.typography.headlineMedium,

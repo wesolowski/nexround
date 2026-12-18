@@ -4,6 +4,7 @@ import de.vexlano.nexround.domain.Phase
 import de.vexlano.nexround.domain.PhaseType
 import de.vexlano.nexround.domain.TimerState
 import de.vexlano.nexround.domain.Workout
+import de.vexlano.nexround.ui.timer.TimerDisplay
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -54,5 +55,21 @@ class MainDecisionsTest {
     fun `lead in of a workout without its own countdown uses the default`() {
         assertEquals(20_000L, MainDecisions.leadInMs(workout, defaultSeconds = 20))
         assertEquals(0L, MainDecisions.leadInMs(workout, defaultSeconds = 0))
+    }
+
+    @Test
+    fun `timer back arrow is shown exactly when the back gesture leaves the timer`() {
+        val states = listOf(
+            TimerState.Idle,
+            TimerState.Countdown(workout, 3_000),
+            running,
+            TimerState.Paused(running),
+            TimerState.Finished,
+        )
+
+        states.forEach { state ->
+            val leaves = MainDecisions.back(state) != BackAction.IGNORE
+            assertEquals(leaves, TimerDisplay.of(workout, state).canGoBack, "state $state")
+        }
     }
 }

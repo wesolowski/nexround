@@ -34,6 +34,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.vexlano.nexround.R
 import de.vexlano.nexround.domain.PhaseType
+import de.vexlano.nexround.ui.BackButton
 import de.vexlano.nexround.ui.CountdownPicker
 
 /** Editor for a workout's optional name, start countdown and phases. Renders [state] and forwards every input to [editor]. */
@@ -51,6 +52,7 @@ fun EditorScreen(
     ) {
         item {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BackButton(onBack = editor::close)
                 Text(
                     text = stringResource(R.string.editor_title),
                     style = MaterialTheme.typography.headlineMedium,

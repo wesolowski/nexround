@@ -27,6 +27,9 @@ data class TimerDisplay(
     /** `true` while a workout is in progress; the screen stays on and navigating away is blocked. */
     val isActive: Boolean get() = status == TimerStatus.COUNTDOWN || status == TimerStatus.RUNNING || status == TimerStatus.PAUSED
 
+    /** `true` when back leaves the timer, so the back arrow is shown; hidden while a workout is in progress. */
+    val canGoBack: Boolean get() = !isActive
+
     companion object {
 
         /**

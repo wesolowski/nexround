@@ -3,12 +3,14 @@ package de.vexlano.nexround.ui.timer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -32,8 +34,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.vexlano.nexround.R
+import de.vexlano.nexround.ui.BackButton
 
-/** Timer for one workout, readable from a distance, on a plain grey background while active. Renders [display] only. */
+/** Timer for one workout, readable from a distance, on a plain grey background while active. Renders [display] only; the back arrow calls [onBack]. */
 @Composable
 fun TimerScreen(
     display: TimerDisplay,
@@ -41,6 +44,7 @@ fun TimerScreen(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onStop: () -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -55,7 +59,10 @@ fun TimerScreen(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(text = display.workoutName, style = MaterialTheme.typography.headlineSmall)
+            Box(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                if (display.canGoBack) BackButton(onBack = onBack, modifier = Modifier.align(Alignment.CenterStart))
+                Text(text = display.workoutName, style = MaterialTheme.typography.headlineSmall)
+            }
             Spacer(modifier = Modifier.weight(1f))
             Text(
                 text = headline(display),

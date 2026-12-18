@@ -67,7 +67,7 @@ fun NexRoundApp(
             BackHandler(enabled = state.handlesBack, onBack = onBack)
             val timer = state.timer
             when {
-                timer != null -> TimerScreen(timer, onStart, onPause, onResume, onStop)
+                timer != null -> TimerScreen(timer, onStart, onPause, onResume, onStop, onBack)
 
                 editorState != null -> {
                     BackHandler(onBack = editor::close)
@@ -96,6 +96,7 @@ fun NexRoundApp(
                         onCopy = onCopy,
                         onDelete = onDelete,
                         onSettings = onOpenSettings,
+                        onBack = onCloseTemplates,
                         modifier = Modifier.safeDrawingPadding(),
                     )
                 }

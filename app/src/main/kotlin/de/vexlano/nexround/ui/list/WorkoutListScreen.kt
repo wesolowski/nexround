@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.vexlano.nexround.R
 import de.vexlano.nexround.domain.Workout
+import de.vexlano.nexround.ui.BackButton
 import de.vexlano.nexround.ui.WorkoutListItem
 
 /**
@@ -46,6 +47,7 @@ fun WorkoutListScreen(
     onCopy: (Workout) -> Unit,
     onDelete: (Workout) -> Unit,
     onSettings: () -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var pendingDelete by remember { mutableStateOf<WorkoutListItem?>(null) }
@@ -59,6 +61,7 @@ fun WorkoutListScreen(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                BackButton(onBack = onBack)
                 Text(
                     text = stringResource(R.string.workouts_title),
                     style = MaterialTheme.typography.headlineMedium,
