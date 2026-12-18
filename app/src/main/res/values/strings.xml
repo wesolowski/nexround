@@ -20,7 +20,6 @@
     <string name="action_delete">Löschen</string>
     <string name="action_cancel">Abbrechen</string>
     <string name="action_save">Speichern</string>
-    <string name="action_done">Fertig</string>
     <string name="action_back">Zurück</string>
     <string name="delete_title">Workout löschen?</string>
     <string name="delete_message">„%1$s“ wird endgültig gelöscht.</string>
