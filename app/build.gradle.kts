@@ -5,14 +5,14 @@ plugins {
 }
 
 android {
-    namespace = "de.nexventus.nexround"
+    namespace = "de.vexlano.nexround"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
-        applicationId = "de.nexventus.nexround"
+        applicationId = "de.vexlano.nexround"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
