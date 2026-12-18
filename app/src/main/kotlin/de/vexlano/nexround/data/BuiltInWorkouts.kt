@@ -7,13 +7,6 @@ import de.vexlano.nexround.domain.Workout
 /** Endless presets shipped with the app. They are defined in code, never persisted, and their phases are unnamed. */
 object BuiltInWorkouts {
 
-    /** Display color for phases of [type]; used for presets and for phases created by the user. */
-    fun colorFor(type: PhaseType): String = when (type) {
-        PhaseType.WORK -> "#E53935"
-        PhaseType.REST -> "#43A047"
-        PhaseType.PREP -> "#FB8C00"
-    }
-
     val boxing = Workout(
         id = "preset-boxing",
         name = "Boxen",
@@ -40,5 +33,5 @@ object BuiltInWorkouts {
 
     val all: List<Workout> = listOf(boxing, hiit)
 
-    private fun phase(id: String, durationMs: Long, type: PhaseType) = Phase(id = id, name = "", durationMs = durationMs, type = type, colorHex = colorFor(type))
+    private fun phase(id: String, durationMs: Long, type: PhaseType) = Phase(id = id, name = "", durationMs = durationMs, type = type)
 }

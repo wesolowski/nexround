@@ -5,6 +5,7 @@ import de.vexlano.nexround.domain.PhaseType
 import de.vexlano.nexround.domain.Workout
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 class WorkoutJsonTest {
@@ -13,9 +14,9 @@ class WorkoutJsonTest {
         id = "w-1",
         name = "Mein Training",
         phases = listOf(
-            Phase(id = "p-1", name = "Aufwärmen", durationMs = 60_000, type = PhaseType.PREP, colorHex = "#FB8C00"),
-            Phase(id = "p-2", name = "Belastung", durationMs = 30_000, type = PhaseType.WORK, colorHex = "#E53935"),
-            Phase(id = "p-3", name = "Pause", durationMs = 15_000, type = PhaseType.REST, colorHex = "#43A047"),
+            Phase(id = "p-1", name = "Aufwärmen", durationMs = 60_000, type = PhaseType.PREP),
+            Phase(id = "p-2", name = "Belastung", durationMs = 30_000, type = PhaseType.WORK),
+            Phase(id = "p-3", name = "Pause", durationMs = 15_000, type = PhaseType.REST),
         ),
         rounds = 8,
     )
@@ -24,8 +25,8 @@ class WorkoutJsonTest {
         id = "w-2",
         name = "Endlos",
         phases = listOf(
-            Phase(id = "p-4", name = "Runde", durationMs = 120_000, type = PhaseType.WORK, colorHex = "#E53935"),
-            Phase(id = "p-5", name = "Pause", durationMs = 45_000, type = PhaseType.REST, colorHex = "#43A047"),
+            Phase(id = "p-4", name = "Runde", durationMs = 120_000, type = PhaseType.WORK),
+            Phase(id = "p-5", name = "Pause", durationMs = 45_000, type = PhaseType.REST),
         ),
         rounds = null,
     )
@@ -50,6 +51,21 @@ class WorkoutJsonTest {
         val builtIn = custom.copy(isBuiltIn = true)
 
         assertEquals(listOf(builtIn), WorkoutJson.decode(WorkoutJson.encode(listOf(builtIn))))
+    }
+
+    @Test
+    fun `workout stored with phase colours still loads completely`() {
+        val json = """[{"id":"w-2","name":"Endlos","phases":[""" +
+            """{"id":"p-4","name":"Runde","durationMs":120000,"type":"WORK","colorHex":"#E53935"},""" +
+            """{"id":"p-5","name":"Pause","durationMs":45000,"type":"REST","colorHex":"#43A047"}""" +
+            """],"rounds":null,"isBuiltIn":false}]"""
+
+        assertEquals(listOf(endless), WorkoutJson.decode(json))
+    }
+
+    @Test
+    fun `saved workouts carry no phase colour`() {
+        assertFalse(WorkoutJson.encode(listOf(custom)).contains("colorHex"))
     }
 
     @Test

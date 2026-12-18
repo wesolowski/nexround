@@ -6,7 +6,7 @@ import kotlin.test.assertNull
 
 class PhaseTest {
 
-    private fun phase(name: String) = Phase(name = name, durationMs = 1_000, type = PhaseType.WORK, colorHex = "#FF0000")
+    private fun phase(name: String) = Phase(name = name, durationMs = 1_000, type = PhaseType.WORK)
 
     @Test
     fun `label is the name for a named phase`() {

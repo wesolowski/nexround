@@ -80,7 +80,7 @@ data class QuickStartSettings(
 
         private fun phase(index: Int, seconds: Int): Phase {
             val type = if (index % 2 == 0) PhaseType.WORK else PhaseType.REST
-            return Phase(id = "$WORKOUT_ID-$index", name = "", durationMs = seconds * 1000L, type = type, colorHex = BuiltInWorkouts.colorFor(type))
+            return Phase(id = "$WORKOUT_ID-$index", name = "", durationMs = seconds * 1000L, type = type)
         }
     }
 }

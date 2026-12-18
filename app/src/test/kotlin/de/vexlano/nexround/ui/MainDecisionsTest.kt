@@ -14,7 +14,7 @@ class MainDecisionsTest {
 
     private val workout = Workout(
         name = "Boxen",
-        phases = listOf(Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK, colorHex = "#E53935")),
+        phases = listOf(Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK)),
         rounds = null,
     )
     private val running = TimerState.Running(workout, 1, 0, 10_000)

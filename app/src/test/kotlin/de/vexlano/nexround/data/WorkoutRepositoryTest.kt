@@ -28,7 +28,7 @@ class WorkoutRepositoryTest {
     private fun workout(id: String, name: String = "Eigenes") = Workout(
         id = id,
         name = name,
-        phases = listOf(Phase(id = "$id-round", name = "Runde", durationMs = 5_000, type = PhaseType.WORK, colorHex = "#E53935")),
+        phases = listOf(Phase(id = "$id-round", name = "Runde", durationMs = 5_000, type = PhaseType.WORK)),
         rounds = null,
     )
 

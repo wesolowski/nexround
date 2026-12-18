@@ -10,14 +10,10 @@ data class Phase(
     val name: String,
     val durationMs: Long,
     val type: PhaseType,
-    val colorHex: String,
 ) {
     init {
         require(durationMs >= MIN_DURATION_MS) {
             "Phase duration must be at least ${MIN_DURATION_MS}ms (got $durationMs)"
-        }
-        require(HEX_COLOR_REGEX.matches(colorHex)) {
-            "colorHex must match #RRGGBB (got $colorHex)"
         }
     }
 
@@ -28,6 +24,5 @@ data class Phase(
 
     companion object {
         const val MIN_DURATION_MS = 1_000L
-        private val HEX_COLOR_REGEX = Regex("^#[0-9A-Fa-f]{6}$")
     }
 }

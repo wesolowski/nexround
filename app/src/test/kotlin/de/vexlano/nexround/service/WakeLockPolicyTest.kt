@@ -12,7 +12,7 @@ class WakeLockPolicyTest {
 
     private val workout = Workout(
         name = "Boxen",
-        phases = listOf(Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK, colorHex = "#FF0000")),
+        phases = listOf(Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK)),
         rounds = null,
     )
 

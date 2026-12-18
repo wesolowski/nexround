@@ -16,14 +16,14 @@ class MainUiStateTest {
     private val boxing = Workout(
         name = "Boxen",
         phases = listOf(
-            Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK, colorHex = "#E53935"),
-            Phase(name = "Pause", durationMs = 60_000, type = PhaseType.REST, colorHex = "#43A047"),
+            Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK),
+            Phase(name = "Pause", durationMs = 60_000, type = PhaseType.REST),
         ),
         rounds = null,
     )
     private val hiit = Workout(
         name = "HIIT",
-        phases = listOf(Phase(name = "Belastung", durationMs = 30_000, type = PhaseType.WORK, colorHex = "#E53935")),
+        phases = listOf(Phase(name = "Belastung", durationMs = 30_000, type = PhaseType.WORK)),
         rounds = 8,
     )
     private val workouts = listOf(boxing, hiit)

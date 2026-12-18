@@ -169,7 +169,7 @@ class WorkoutEditorTest {
         assertNotEquals(BuiltInWorkouts.boxing.id, copy.id)
         assertEquals("Boxen (Kopie)", copy.name)
         assertEquals(false, copy.isBuiltIn)
-        assertEquals(BuiltInWorkouts.colorFor(PhaseType.WORK), copy.phases[1].colorHex)
+        assertEquals(PhaseType.WORK, copy.phases[1].type)
     }
 
     @Test

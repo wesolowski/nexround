@@ -95,7 +95,7 @@ class WorkoutDraftTest {
     }
 
     @Test
-    fun `valid draft becomes an endless user workout with colors from the phase type`() {
+    fun `valid draft becomes an endless user workout`() {
         val workout = valid.copy(name = " Sandsack ").toWorkout()
 
         assertEquals("sandsack", workout.id)
@@ -104,7 +104,6 @@ class WorkoutDraftTest {
         assertEquals(false, workout.isBuiltIn)
         assertEquals(listOf(120_000L, 30_000L), workout.phases.map { it.durationMs })
         assertEquals(listOf(PhaseType.WORK, PhaseType.REST), workout.phases.map { it.type })
-        assertEquals(listOf(BuiltInWorkouts.colorFor(PhaseType.WORK), BuiltInWorkouts.colorFor(PhaseType.REST)), workout.phases.map { it.colorHex })
     }
 
     @Test

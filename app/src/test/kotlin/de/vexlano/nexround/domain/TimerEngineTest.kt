@@ -19,7 +19,7 @@ class TimerEngineTest {
 
     private val engine = TimerEngine()
 
-    private fun phase(name: String, durationMs: Long, type: PhaseType = PhaseType.WORK) = Phase(name = name, durationMs = durationMs, type = type, colorHex = "#FF0000")
+    private fun phase(name: String, durationMs: Long, type: PhaseType = PhaseType.WORK) = Phase(name = name, durationMs = durationMs, type = type)
 
     private val tabataExtreme = Workout(
         name = "Tabata extreme",
@@ -189,14 +189,7 @@ class TimerEngineTest {
     @Test
     fun `Phase with duration less than 1s throws`() {
         assertFailsWith<IllegalArgumentException> {
-            Phase(name = "Too short", durationMs = 500, type = PhaseType.WORK, colorHex = "#FF0000")
-        }
-    }
-
-    @Test
-    fun `Phase with invalid color throws`() {
-        assertFailsWith<IllegalArgumentException> {
-            Phase(name = "Bad color", durationMs = 5_000, type = PhaseType.WORK, colorHex = "red")
+            Phase(name = "Too short", durationMs = 500, type = PhaseType.WORK)
         }
     }
 
