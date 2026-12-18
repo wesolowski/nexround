@@ -6,7 +6,7 @@ Boxing and interval timer for Android. No ads, no tracking, no account.
 
 - **Presets**: "Boxen" (3:00 round / 1:00 rest) and "HIIT" (0:30 / 0:30 / 1:00 / 0:30), both run endlessly until you stop.
 - **Custom workouts**: any number of phases with name, duration and type (work, rest, preparation – colour-coded), in any order. Workouts run endlessly until you stop. Presets can be edited as a copy.
-- **Start countdown**: lead-in time to put your gloves on, 5–30 seconds or off. Beeps during the last three seconds.
+- **Start countdown**: lead-in time to put your gloves on, 5–30 seconds or off. A countdown sound runs through the last three seconds.
 - **Bell on every phase change**, even with the screen off. Music playing in parallel is briefly lowered instead of stopped.
 - **Keeps running in the background**: timer with notification; the screen stays on during a workout.
 - Pause, resume and stop, large easy-to-read display, dark theme.
@@ -45,7 +45,7 @@ ktlint -F <file>   # code style
 |------------|-------------------------------------------------------------------|
 | `domain/`  | Pure Kotlin: workout, phases and the deterministic timer engine   |
 | `service/` | Foreground service that drives the engine in the background       |
-| `audio/`   | Playback of bell and countdown beep                               |
+| `audio/`   | Playback of gong and countdown sound                              |
 | `data/`    | Storage of workouts and settings (DataStore)                      |
 | `ui/`      | Jetpack Compose: list, timer, editor, settings                    |
 

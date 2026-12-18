@@ -1,7 +1,7 @@
 package de.vexlano.nexround.domain
 
-import de.vexlano.nexround.domain.SoundCue.CountdownBeep
 import de.vexlano.nexround.domain.SoundCue.PhaseChange
+import de.vexlano.nexround.domain.SoundCue.StartCountdown
 import de.vexlano.nexround.domain.TimerState.Countdown
 import de.vexlano.nexround.domain.TimerState.Paused
 import de.vexlano.nexround.domain.TimerState.Running
@@ -52,32 +52,48 @@ class SoundCueDetectorTest {
         )
     }
 
+    private fun countdownCues(fromMs: Long, stepMs: Long = 100): Map<Long, List<SoundCue>> = (fromMs downTo 2 * stepMs step stepMs)
+        .associate { remainingMs ->
+            val next = remainingMs - stepMs
+            next to SoundCueDetector.detect(countdown(remainingMs), countdown(next))
+        }
+        .filterValues { it.isNotEmpty() }
+
     @Test
-    fun `countdown beeps when entering the last three seconds`() {
-        assertEquals(listOf(CountdownBeep), SoundCueDetector.detect(countdown(3_100), countdown(2_900)))
-        assertEquals(listOf(CountdownBeep), SoundCueDetector.detect(countdown(2_100), countdown(1_900)))
-        assertEquals(listOf(CountdownBeep), SoundCueDetector.detect(countdown(1_100), countdown(900)))
+    fun `five second countdown plays the countdown sound once when reaching three seconds`() {
+        assertEquals(mapOf(3_000L to listOf(StartCountdown)), countdownCues(fromMs = 5_000))
     }
 
     @Test
-    fun `countdown beeps exactly on a second boundary`() {
-        assertEquals(listOf(CountdownBeep), SoundCueDetector.detect(countdown(3_100), countdown(3_000)))
+    fun `ten second countdown stays silent until three seconds and then plays once`() {
+        assertEquals(mapOf(3_000L to listOf(StartCountdown)), countdownCues(fromMs = 10_000))
+    }
+
+    @Test
+    fun `countdown sound starts when crossing into the third second`() {
+        assertEquals(listOf(StartCountdown), SoundCueDetector.detect(countdown(3_100), countdown(2_900)))
+    }
+
+    @Test
+    fun `countdown at two and one seconds stays silent`() {
+        assertEquals(emptyList(), SoundCueDetector.detect(countdown(2_100), countdown(1_900)))
+        assertEquals(emptyList(), SoundCueDetector.detect(countdown(1_100), countdown(900)))
     }
 
     @Test
     fun `countdown above three seconds stays silent`() {
         assertEquals(emptyList(), SoundCueDetector.detect(countdown(5_000), countdown(4_000)))
-        assertEquals(emptyList(), SoundCueDetector.detect(countdown(4_100), countdown(3_900)))
+        assertEquals(emptyList(), SoundCueDetector.detect(countdown(4_100), countdown(3_100)))
     }
 
     @Test
-    fun `countdown within the same second stays silent`() {
-        assertEquals(emptyList(), SoundCueDetector.detect(countdown(2_900), countdown(2_800)))
+    fun `large countdown tick across three seconds plays the countdown sound once`() {
+        assertEquals(listOf(StartCountdown), SoundCueDetector.detect(countdown(4_100), countdown(900)))
     }
 
     @Test
-    fun `large countdown tick beeps only once`() {
-        assertEquals(listOf(CountdownBeep), SoundCueDetector.detect(countdown(3_100), countdown(900)))
+    fun `restored countdown below three seconds stays silent`() {
+        assertEquals(emptyList(), SoundCueDetector.detect(TimerState.Idle, countdown(2_500)))
     }
 
     @Test
@@ -86,7 +102,7 @@ class SoundCueDetectorTest {
     }
 
     @Test
-    fun `idle to running plays phase change`() {
+    fun `idle to running without countdown plays only phase change`() {
         assertEquals(listOf(PhaseChange), SoundCueDetector.detect(TimerState.Idle, running()))
     }
 
