@@ -49,6 +49,7 @@ class TimerDisplayTest {
         assertFalse(display.canResume)
         assertFalse(display.canStop)
         assertFalse(display.isActive)
+        assertTrue(display.canGoBack)
     }
 
     @Test
@@ -63,6 +64,7 @@ class TimerDisplayTest {
         assertFalse(display.canPause)
         assertTrue(display.canStop)
         assertTrue(display.isActive)
+        assertFalse(display.canGoBack)
     }
 
     @Test
