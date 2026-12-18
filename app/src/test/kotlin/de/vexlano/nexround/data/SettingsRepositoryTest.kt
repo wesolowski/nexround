@@ -119,11 +119,11 @@ class SettingsRepositoryTest {
 
     @Test
     fun `quick start values are remembered by a new repository instance`() = runBlocking {
-        repository.updateQuickStart { it.stepPhase(0, -10).stepPhase(1, -2).addPhase().addPhase().stepPhase(3, 2) }
+        repository.updateQuickStart { it.stepPhase(0, -31).stepPhase(1, -7).addPhase().addPhase().stepPhase(3, 2) }
 
         val stored = SettingsRepository(dataStore).quickStart.first()
 
-        assertEquals(listOf(30, 30, 30, 60), stored.phaseSeconds)
+        assertEquals(listOf(25, 25, 30, 40), stored.phaseSeconds)
     }
 
     @Test
