@@ -1,7 +1,5 @@
 # NexRound
 
-**English** · [Deutsch](README.de.md)
-
 Boxing and interval timer for Android. No ads, no tracking, no account.
 
 ## Features
