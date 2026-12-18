@@ -134,6 +134,19 @@ class TimerEngineTest {
     }
 
     @Test
+    fun `Start after Reset mid-workout begins at first phase of round 1`() {
+        var state: TimerState = engine.reduce(Idle, Start(tabataExtreme))
+        state = engine.reduce(state, Tick(12_000))
+        state = engine.reduce(state, Pause)
+        state = engine.reduce(state, Reset)
+        val restarted = engine.reduce(state, Start(tabataExtreme))
+        assertTrue(restarted is Running)
+        assertEquals(1, restarted.currentRound)
+        assertEquals(0, restarted.currentPhaseIndex)
+        assertEquals(5_000L, restarted.remainingMs)
+    }
+
+    @Test
     fun `Reset from Finished returns Idle`() {
         var state: TimerState = engine.reduce(Idle, Start(tabataExtreme))
         state = engine.reduce(state, Tick(tabataExtreme.totalDurationMs!!))

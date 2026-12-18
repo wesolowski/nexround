@@ -11,8 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -22,6 +26,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -101,6 +106,7 @@ private fun Controls(
     onStop: () -> Unit,
 ) {
     val buttonModifier = Modifier.height(72.dp)
+    val iconModifier = Modifier.size(40.dp)
     if (display.canStart) {
         Button(onClick = onStart, modifier = buttonModifier.fillMaxWidth()) {
             Text(text = stringResource(R.string.action_start), fontSize = 24.sp)
@@ -116,10 +122,19 @@ private fun Controls(
             enabled = display.canPause || display.canResume,
             modifier = buttonModifier.weight(1f),
         ) {
-            Text(
-                text = stringResource(if (display.canResume) R.string.action_resume else R.string.action_pause),
-                fontSize = 24.sp,
-            )
+            if (display.canResume) {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = stringResource(R.string.action_resume),
+                    modifier = iconModifier,
+                )
+            } else {
+                Icon(
+                    painter = painterResource(R.drawable.ic_pause),
+                    contentDescription = stringResource(R.string.action_pause),
+                    modifier = iconModifier,
+                )
+            }
         }
         OutlinedButton(
             onClick = onStop,
@@ -128,7 +143,11 @@ private fun Controls(
             border = BorderStroke(2.dp, LocalContentColor.current),
             modifier = buttonModifier.weight(1f),
         ) {
-            Text(text = stringResource(R.string.action_stop), fontSize = 24.sp)
+            Icon(
+                painter = painterResource(R.drawable.ic_stop),
+                contentDescription = stringResource(R.string.action_stop),
+                modifier = iconModifier,
+            )
         }
     }
 }
