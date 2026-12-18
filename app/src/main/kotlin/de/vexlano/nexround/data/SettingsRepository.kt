@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import de.vexlano.nexround.domain.Workout
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -40,7 +41,8 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     /**
      * The last quick start values. The quick start countdown follows [countdownSeconds]
-     * until the user picks one for the quick start itself.
+     * until the user picks one for the quick start itself. Values stored before the quick start
+     * had a list of phases are read as a work and a rest phase.
      */
     val quickStart: Flow<QuickStartSettings> = dataStore.data.map { prefs -> quickStartOf(prefs) }
 
@@ -49,8 +51,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { prefs ->
             val current = quickStartOf(prefs)
             val next = transform(current)
-            prefs[QUICK_WORK_KEY] = next.workSeconds
-            prefs[QUICK_REST_KEY] = next.restSeconds
+            prefs[QUICK_PHASES_KEY] = next.phaseSeconds.joinToString(PHASE_SEPARATOR)
+            prefs.remove(QUICK_WORK_KEY)
+            prefs.remove(QUICK_REST_KEY)
             if (next.countdownSeconds != current.countdownSeconds) prefs[QUICK_COUNTDOWN_KEY] = next.countdownSeconds
         }
     }
@@ -66,9 +69,18 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     private fun countdownOf(prefs: Preferences): Int = prefs[COUNTDOWN_KEY]?.takeIf { isValidCountdown(it) } ?: DEFAULT_COUNTDOWN_SECONDS
 
     private fun quickStartOf(prefs: Preferences) = QuickStartSettings(
-        workSeconds = prefs[QUICK_WORK_KEY]?.takeIf { it in QuickStartSettings.WORK_RANGE } ?: QuickStartSettings.DEFAULT_WORK_SECONDS,
-        restSeconds = prefs[QUICK_REST_KEY]?.takeIf { it in QuickStartSettings.REST_RANGE } ?: QuickStartSettings.DEFAULT_REST_SECONDS,
+        phaseSeconds = storedPhasesOf(prefs) ?: legacyPhasesOf(prefs),
         countdownSeconds = prefs[QUICK_COUNTDOWN_KEY]?.takeIf { isValidCountdown(it) } ?: countdownOf(prefs),
+    )
+
+    private fun storedPhasesOf(prefs: Preferences): List<Int>? {
+        val phases = prefs[QUICK_PHASES_KEY]?.split(PHASE_SEPARATOR)?.map { it.toIntOrNull() ?: return null } ?: return null
+        return phases.takeIf { runCatching { QuickStartSettings(phaseSeconds = it) }.isSuccess }
+    }
+
+    private fun legacyPhasesOf(prefs: Preferences): List<Int> = listOf(
+        prefs[QUICK_WORK_KEY]?.takeIf { it in LEGACY_WORK_RANGE } ?: QuickStartSettings.DEFAULT_WORK_SECONDS,
+        prefs[QUICK_REST_KEY]?.takeIf { it in LEGACY_REST_RANGE } ?: QuickStartSettings.DEFAULT_REST_SECONDS,
     )
 
     companion object {
@@ -83,6 +95,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         private val COUNTDOWN_KEY = intPreferencesKey("countdown_seconds")
         private val SHOW_ROUNDS_KEY = booleanPreferencesKey("show_rounds")
         private val COUNTDOWN_BEFORE_EACH_PHASE_KEY = booleanPreferencesKey("countdown_before_each_phase")
+        private const val PHASE_SEPARATOR = ","
+        private val LEGACY_WORK_RANGE = 15..3_600
+        private val LEGACY_REST_RANGE = 0..3_600
+        private val QUICK_PHASES_KEY = stringPreferencesKey("quick_start_phase_seconds")
         private val QUICK_WORK_KEY = intPreferencesKey("quick_start_work_seconds")
         private val QUICK_REST_KEY = intPreferencesKey("quick_start_rest_seconds")
         private val QUICK_COUNTDOWN_KEY = intPreferencesKey("quick_start_countdown_seconds")

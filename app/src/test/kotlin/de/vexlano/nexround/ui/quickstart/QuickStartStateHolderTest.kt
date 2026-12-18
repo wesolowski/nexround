@@ -47,12 +47,30 @@ class QuickStartStateHolderTest {
 
     @Test
     fun `workout right after a step uses the new values`() = withHolder { holder ->
-        holder.stepWork(1)
-        holder.stepRest(-4)
+        holder.stepPhase(0, 1)
+        holder.stepPhase(1, -4)
 
         val workout = holder.workout()!!
 
         assertEquals(listOf(195_000L), workout.phases.map { it.durationMs })
+    }
+
+    @Test
+    fun `added and removed phases apply right away`() = withHolder { holder ->
+        holder.addPhase()
+        holder.addPhase()
+        holder.stepPhase(3, 2)
+        holder.removePhase(0)
+
+        assertEquals(listOf(60_000L, 30_000L, 60_000L), holder.workout()!!.phases.map { it.durationMs })
+    }
+
+    @Test
+    fun `no workout while every phase is zero`() = withHolder { holder ->
+        holder.removePhase(0)
+        holder.stepPhase(0, -4)
+
+        assertNull(holder.workout())
     }
 
     @Test
@@ -71,11 +89,12 @@ class QuickStartStateHolderTest {
 
     @Test
     fun `changes are stored`() = withHolder { holder ->
-        holder.stepWork(2)
-        holder.stepRest(1)
+        holder.stepPhase(0, 2)
+        holder.stepPhase(1, 1)
+        holder.addPhase()
         holder.setCountdown(0)
 
-        val expected = QuickStartSettings(workSeconds = 210, restSeconds = 75, countdownSeconds = 0)
+        val expected = QuickStartSettings(phaseSeconds = listOf(210, 75, 30), countdownSeconds = 0)
         assertEquals(expected, withTimeout(TIMEOUT_MS) { repository.quickStart.first { it == expected } })
         assertEquals(expected, holder.state.value)
     }
@@ -83,8 +102,8 @@ class QuickStartStateHolderTest {
     @Test
     fun `countdown picked equal to the default is stored as the own choice`() = withHolder { holder ->
         holder.setCountdown(SettingsRepository.DEFAULT_COUNTDOWN_SECONDS)
-        holder.stepWork(1)
-        withTimeout(TIMEOUT_MS) { repository.quickStart.first { it.workSeconds == 195 } }
+        holder.stepPhase(0, 1)
+        withTimeout(TIMEOUT_MS) { repository.quickStart.first { it.phaseSeconds.first() == 195 } }
 
         repository.setCountdownSeconds(20)
 

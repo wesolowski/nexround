@@ -28,11 +28,14 @@ class QuickStartStateHolder(private val repository: SettingsRepository, private 
         }
     }
 
-    /** Changes the work time by [steps] steps. */
-    fun stepWork(steps: Int) = update { it.stepWork(steps) }
+    /** Changes the phase at [index] by [steps] steps; a phase of zero is left out when the workout runs. */
+    fun stepPhase(index: Int, steps: Int) = update { it.stepPhase(index, steps) }
 
-    /** Changes the rest time by [steps] steps; zero rest leaves out the rest phase. */
-    fun stepRest(steps: Int) = update { it.stepRest(steps) }
+    /** Appends a phase, unless the maximum is reached. */
+    fun addPhase() = update { it.addPhase() }
+
+    /** Removes the phase at [index], unless it is the only one. */
+    fun removePhase(index: Int) = update { it.removePhase(index) }
 
     /** Picks [seconds] as the quick start countdown, also when it equals the default; invalid values are ignored. */
     fun setCountdown(seconds: Int) {
@@ -42,7 +45,7 @@ class QuickStartStateHolder(private val repository: SettingsRepository, private 
         write { repository.setQuickStartCountdown(seconds) }
     }
 
-    /** The workout for the current values, or `null` while they are not loaded. */
+    /** The workout for the current values, or `null` while they are not loaded or no phase is longer than zero. */
     fun workout(): Workout? = current.value?.toWorkout()
 
     private fun update(transform: (QuickStartSettings) -> QuickStartSettings) {

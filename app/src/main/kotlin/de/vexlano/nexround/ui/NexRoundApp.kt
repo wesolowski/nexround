@@ -54,8 +54,9 @@ fun NexRoundApp(
     onShowRounds: (Boolean) -> Unit,
     onCountdownBeforeEachPhase: (Boolean) -> Unit,
     onCloseSettings: () -> Unit,
-    onStepWork: (Int) -> Unit,
-    onStepRest: (Int) -> Unit,
+    onStepPhase: (index: Int, steps: Int) -> Unit,
+    onAddPhase: () -> Unit,
+    onRemovePhase: (Int) -> Unit,
     onQuickStartCountdown: (Int) -> Unit,
     onQuickStart: () -> Unit,
     onSaveQuickStartAsTemplate: () -> Unit,
@@ -103,8 +104,9 @@ fun NexRoundApp(
 
                 quickStart != null -> QuickStartScreen(
                     settings = quickStart,
-                    onStepWork = onStepWork,
-                    onStepRest = onStepRest,
+                    onStepPhase = onStepPhase,
+                    onAddPhase = onAddPhase,
+                    onRemovePhase = onRemovePhase,
                     onCountdown = onQuickStartCountdown,
                     onStart = onQuickStart,
                     onLoadTemplate = onOpenTemplates,

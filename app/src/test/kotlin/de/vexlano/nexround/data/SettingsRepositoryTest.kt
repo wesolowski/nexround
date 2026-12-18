@@ -3,6 +3,7 @@ package de.vexlano.nexround.data
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -85,14 +86,14 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun `quick start defaults to three minutes work, one minute rest and the default countdown`() = runBlocking {
-        assertEquals(QuickStartSettings(workSeconds = 180, restSeconds = 60, countdownSeconds = 5), repository.quickStart.first())
+    fun `quick start defaults to phases of three minutes and one minute and the default countdown`() = runBlocking {
+        assertEquals(QuickStartSettings(phaseSeconds = listOf(180, 60), countdownSeconds = 5), repository.quickStart.first())
     }
 
     @Test
     fun `quick start countdown follows the default until it is picked`() = runBlocking {
         repository.setCountdownSeconds(20)
-        repository.updateQuickStart { it.stepWork(1) }
+        repository.updateQuickStart { it.stepPhase(0, 1) }
 
         assertEquals(20, repository.quickStart.first().countdownSeconds)
 
@@ -118,12 +119,11 @@ class SettingsRepositoryTest {
 
     @Test
     fun `quick start values are remembered by a new repository instance`() = runBlocking {
-        repository.updateQuickStart { it.stepWork(-4).stepRest(2) }
+        repository.updateQuickStart { it.stepPhase(0, -10).stepPhase(1, -2).addPhase().addPhase().stepPhase(3, 2) }
 
         val stored = SettingsRepository(dataStore).quickStart.first()
 
-        assertEquals(120, stored.workSeconds)
-        assertEquals(90, stored.restSeconds)
+        assertEquals(listOf(30, 30, 30, 60), stored.phaseSeconds)
     }
 
     @Test
@@ -135,5 +135,33 @@ class SettingsRepositoryTest {
         }
 
         assertEquals(QuickStartSettings(), repository.quickStart.first())
+    }
+
+    @Test
+    fun `stored work and rest from before the phase list become the first two phases`() = runBlocking {
+        dataStore.edit {
+            it[intPreferencesKey("quick_start_work_seconds")] = 120
+            it[intPreferencesKey("quick_start_rest_seconds")] = 0
+        }
+
+        assertEquals(listOf(120, 0), repository.quickStart.first().phaseSeconds)
+
+        repository.updateQuickStart { it.addPhase() }
+
+        assertEquals(listOf(120, 0, 30), SettingsRepository(dataStore).quickStart.first().phaseSeconds)
+    }
+
+    @Test
+    fun `invalid stored phase list falls back to the stored work and rest`() = runBlocking {
+        dataStore.edit {
+            it[intPreferencesKey("quick_start_work_seconds")] = 90
+            it[intPreferencesKey("quick_start_rest_seconds")] = 30
+        }
+
+        for (stored in listOf("", "30,x", "-15", "3615", List(11) { "30" }.joinToString(","))) {
+            dataStore.edit { it[stringPreferencesKey("quick_start_phase_seconds")] = stored }
+
+            assertEquals(listOf(90, 30), repository.quickStart.first().phaseSeconds, "stored: '$stored'")
+        }
     }
 }
