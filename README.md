@@ -14,7 +14,7 @@ Boxing and interval timer for Android. No ads, no tracking, no account.
 ## Requirements
 
 - Android 8.0 (API 26) or newer
-- To build: JDK 17–21 and the Android SDK (Platform 36, Build-Tools 36.1.0)
+- To build: JDK 17–21 and the Android SDK (Platform 37.2, Build-Tools 37.0.0)
 
 ## Build and install
 
