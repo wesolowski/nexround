@@ -136,4 +136,91 @@ class SoundCueDetectorTest {
         val state = running()
         assertEquals(emptyList(), SoundCueDetector.detect(state, state))
     }
+
+    private fun phaseCues(phase: Int, fromMs: Long, stepMs: Long = 100, enabled: Boolean = true): Map<Long, List<SoundCue>> = (fromMs downTo stepMs step stepMs)
+        .associate { remainingMs ->
+            val next = remainingMs - stepMs
+            next to SoundCueDetector.detect(running(phase = phase, remainingMs = remainingMs), running(phase = phase, remainingMs = next), enabled)
+        }
+        .filterValues { it.isNotEmpty() }
+
+    @Test
+    fun `phase countdown off keeps the last seconds of a phase silent`() {
+        assertEquals(emptyMap(), phaseCues(phase = 0, fromMs = 10_000, enabled = false))
+        assertEquals(emptyList(), SoundCueDetector.detect(running(remainingMs = 3_100), running(remainingMs = 2_900)))
+    }
+
+    @Test
+    fun `phase countdown on plays exactly one countdown cue at three seconds left in a round`() {
+        assertEquals(mapOf(3_000L to listOf(StartCountdown)), phaseCues(phase = 0, fromMs = 10_000))
+    }
+
+    @Test
+    fun `phase countdown on plays exactly one countdown cue at three seconds left in a rest`() {
+        assertEquals(mapOf(3_000L to listOf(StartCountdown)), phaseCues(phase = 1, fromMs = 10_000))
+    }
+
+    @Test
+    fun `phase countdown is followed by the gong at the phase change`() {
+        assertEquals(listOf(PhaseChange), SoundCueDetector.detect(running(phase = 0, remainingMs = 100), running(phase = 1, remainingMs = 60_000), true))
+    }
+
+    @Test
+    fun `phase countdown fires once when a coarse tick jumps across three seconds`() {
+        assertEquals(listOf(StartCountdown), SoundCueDetector.detect(running(remainingMs = 4_100), running(remainingMs = 900), true))
+    }
+
+    @Test
+    fun `phase countdown stays silent in phases shorter than three seconds`() {
+        val short = Workout(
+            name = "Kurz",
+            phases = listOf(
+                Phase(name = "Runde", durationMs = 2_000, type = PhaseType.WORK, colorHex = "#FF0000"),
+                Phase(name = "Pause", durationMs = 2_000, type = PhaseType.REST, colorHex = "#00FF00"),
+            ),
+            rounds = null,
+        )
+        val cues = (2_000L downTo 100L step 100L).flatMap { remainingMs ->
+            SoundCueDetector.detect(Running(short, 1, 0, remainingMs), Running(short, 1, 0, remainingMs - 100), true)
+        }
+        assertEquals(emptyList(), cues)
+    }
+
+    @Test
+    fun `phase countdown stays silent when a phase starts with three seconds or less`() {
+        val exact = Workout(
+            name = "Genau",
+            phases = listOf(
+                Phase(name = "Runde", durationMs = 3_000, type = PhaseType.WORK, colorHex = "#FF0000"),
+                Phase(name = "Pause", durationMs = 3_000, type = PhaseType.REST, colorHex = "#00FF00"),
+            ),
+            rounds = null,
+        )
+        assertEquals(listOf(PhaseChange), SoundCueDetector.detect(Running(exact, 1, 0, 100), Running(exact, 1, 1, 3_000), true))
+        assertEquals(emptyList(), SoundCueDetector.detect(Running(exact, 1, 1, 3_000), Running(exact, 1, 1, 2_900), true))
+    }
+
+    @Test
+    fun `pause and resume inside the last three seconds add no countdown cue`() {
+        val beforeCue = running(remainingMs = 3_100)
+        val afterCue = running(remainingMs = 2_900)
+        assertEquals(listOf(StartCountdown), SoundCueDetector.detect(beforeCue, afterCue, true))
+        assertEquals(emptyList(), SoundCueDetector.detect(afterCue, Paused(afterCue), true))
+        assertEquals(emptyList(), SoundCueDetector.detect(Paused(afterCue), afterCue, true))
+        assertEquals(emptyList(), SoundCueDetector.detect(afterCue, running(remainingMs = 2_800), true))
+    }
+
+    @Test
+    fun `pause before three seconds still plays one countdown cue after resume`() {
+        val beforeCue = running(remainingMs = 3_100)
+        assertEquals(emptyList(), SoundCueDetector.detect(beforeCue, Paused(beforeCue), true))
+        assertEquals(emptyList(), SoundCueDetector.detect(Paused(beforeCue), beforeCue, true))
+        assertEquals(listOf(StartCountdown), SoundCueDetector.detect(beforeCue, running(remainingMs = 2_900), true))
+    }
+
+    @Test
+    fun `start lead-in cue is unchanged with the phase countdown on`() {
+        assertEquals(listOf(StartCountdown), SoundCueDetector.detect(countdown(3_100), countdown(2_900), true))
+        assertEquals(listOf(PhaseChange), SoundCueDetector.detect(countdown(100), running(), true))
+    }
 }

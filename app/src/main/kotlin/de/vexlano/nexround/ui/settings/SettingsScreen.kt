@@ -23,12 +23,13 @@ import androidx.compose.ui.unit.dp
 import de.vexlano.nexround.R
 import de.vexlano.nexround.data.SettingsRepository
 
-/** Settings: start countdown off or 5 to 30 seconds, round counter on or off. */
+/** Settings: start countdown off or 5 to 30 seconds, round counter on or off, countdown cue before each phase change on or off. */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
     onCountdown: (Int) -> Unit,
     onShowRounds: (Boolean) -> Unit,
+    onCountdownBeforeEachPhase: (Boolean) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -80,6 +81,20 @@ fun SettingsScreen(
                 modifier = Modifier.weight(1f),
             )
             Switch(checked = state.showRounds, onCheckedChange = null)
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(value = state.countdownBeforeEachPhase, onValueChange = onCountdownBeforeEachPhase, role = Role.Switch)
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.settings_countdown_before_each_phase),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(checked = state.countdownBeforeEachPhase, onCheckedChange = null)
         }
     }
 }

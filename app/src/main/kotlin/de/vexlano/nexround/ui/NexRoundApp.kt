@@ -48,6 +48,7 @@ fun NexRoundApp(
     onOpenSettings: () -> Unit,
     onCountdown: (Int) -> Unit,
     onShowRounds: (Boolean) -> Unit,
+    onCountdownBeforeEachPhase: (Boolean) -> Unit,
     onCloseSettings: () -> Unit,
 ) {
     MaterialTheme(colorScheme = colors) {
@@ -64,7 +65,14 @@ fun NexRoundApp(
 
                 settings != null -> {
                     BackHandler(onBack = onCloseSettings)
-                    SettingsScreen(settings, onCountdown, onShowRounds, onCloseSettings, Modifier.safeDrawingPadding())
+                    SettingsScreen(
+                        state = settings,
+                        onCountdown = onCountdown,
+                        onShowRounds = onShowRounds,
+                        onCountdownBeforeEachPhase = onCountdownBeforeEachPhase,
+                        onClose = onCloseSettings,
+                        modifier = Modifier.safeDrawingPadding(),
+                    )
                 }
 
                 else -> WorkoutListScreen(

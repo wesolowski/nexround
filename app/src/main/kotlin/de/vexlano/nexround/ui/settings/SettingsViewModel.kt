@@ -12,8 +12,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** The open settings screen with the stored countdown, the round counter switch and the selectable values. */
-data class SettingsUiState(val countdownSeconds: Int, val showRounds: Boolean = SettingsRepository.DEFAULT_SHOW_ROUNDS) {
+/** The open settings screen with the stored countdown, the round counter and phase countdown switches and the selectable values. */
+data class SettingsUiState(
+    val countdownSeconds: Int,
+    val showRounds: Boolean = SettingsRepository.DEFAULT_SHOW_ROUNDS,
+    val countdownBeforeEachPhase: Boolean = SettingsRepository.DEFAULT_COUNTDOWN_BEFORE_EACH_PHASE,
+) {
 
     companion object {
         private const val COUNTDOWN_STEP = 5
@@ -29,8 +33,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val settingsRepository = SettingsRepository(application.appDataStore)
     private val open = MutableStateFlow(false)
 
-    val state: StateFlow<SettingsUiState?> = combine(open, settingsRepository.countdownSeconds, settingsRepository.showRounds) { isOpen, seconds, showRounds ->
-        if (isOpen) SettingsUiState(seconds, showRounds) else null
+    val state: StateFlow<SettingsUiState?> = combine(
+        open,
+        settingsRepository.countdownSeconds,
+        settingsRepository.showRounds,
+        settingsRepository.countdownBeforeEachPhase,
+    ) { isOpen, seconds, showRounds, countdownBeforeEachPhase ->
+        if (isOpen) SettingsUiState(seconds, showRounds, countdownBeforeEachPhase) else null
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     fun open() {
@@ -49,6 +58,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     /** Stores whether the timer screen shows the round counter. */
     fun setShowRounds(show: Boolean) {
         viewModelScope.launch { settingsRepository.setShowRounds(show) }
+    }
+
+    /** Stores whether the countdown cue also plays before every phase change. */
+    fun setCountdownBeforeEachPhase(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setCountdownBeforeEachPhase(enabled) }
     }
 
     private companion object {

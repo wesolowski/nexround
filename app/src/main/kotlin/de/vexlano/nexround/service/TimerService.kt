@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat
 import de.vexlano.nexround.MainActivity
 import de.vexlano.nexround.R
 import de.vexlano.nexround.audio.CuePlayer
+import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.data.TimerSnapshot
 import de.vexlano.nexround.data.TimerSnapshotRepository
 import de.vexlano.nexround.data.appDataStore
@@ -65,6 +66,8 @@ class TimerService : Service() {
     private var restoreJob: Job? = null
     private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val snapshotRepository by lazy { TimerSnapshotRepository(appDataStore) }
+    private val settingsRepository by lazy { SettingsRepository(appDataStore) }
+    private var countdownBeforeEachPhase = SettingsRepository.DEFAULT_COUNTDOWN_BEFORE_EACH_PHASE
     private lateinit var cuePlayer: CuePlayer
     private lateinit var wakeLock: PowerManager.WakeLock
     private val openAppIntent: PendingIntent by lazy {
@@ -88,6 +91,9 @@ class TimerService : Service() {
         wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
             .apply { setReferenceCounted(false) }
+        scope.launch {
+            settingsRepository.countdownBeforeEachPhase.collect { countdownBeforeEachPhase = it }
+        }
         scope.launch {
             controller.state.collect { current ->
                 onStateTransition(previousState, current)
@@ -206,7 +212,7 @@ class TimerService : Service() {
      * skipped; detection therefore compares only the observed pair.
      */
     private fun onStateTransition(previous: TimerState, current: TimerState) {
-        SoundCueDetector.detect(previous, current).forEach(cuePlayer::play)
+        SoundCueDetector.detect(previous, current, countdownBeforeEachPhase).forEach(cuePlayer::play)
     }
 
     /**
