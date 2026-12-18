@@ -1,6 +1,7 @@
 package de.vexlano.nexround.ui.editor
 
 import de.vexlano.nexround.data.BuiltInWorkouts
+import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.domain.Phase
 import de.vexlano.nexround.domain.PhaseType
 import de.vexlano.nexround.domain.Workout
@@ -15,15 +16,18 @@ data class PhaseDraft(
     val type: PhaseType,
 )
 
-/** A workout as typed into the editor; becomes a [Workout] via [WorkoutDraft.toWorkout] once valid. */
+/**
+ * A workout as typed into the editor; becomes a [Workout] via [WorkoutDraft.toWorkout] once valid.
+ * [name] is optional; [countdownSeconds] is the start countdown of the workout.
+ */
 data class WorkoutDraft(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
     val phases: List<PhaseDraft>,
+    val countdownSeconds: Int = SettingsRepository.DEFAULT_COUNTDOWN_SECONDS,
 ) {
     /** The first problem preventing a save, or `null` when the draft is valid. */
     fun validate(): EditorError? = when {
-        name.isBlank() -> EditorError.NAME_EMPTY
         phases.isEmpty() -> EditorError.NO_PHASES
         phases.any { durationMsOf(it) == null } -> EditorError.DURATION_INVALID
         phases.sumOf { durationMsOf(it) ?: 0L } > Workout.MAX_TOTAL_DURATION_MS -> EditorError.TOO_LONG
@@ -48,6 +52,7 @@ data class WorkoutDraft(
             },
             rounds = null,
             isBuiltIn = false,
+            countdownSeconds = countdownSeconds,
         )
     }
 
@@ -72,20 +77,32 @@ data class WorkoutDraft(
         const val MAX_SECONDS_DIGITS = 2
         private const val MAX_SECONDS = 59
 
-        /** A new workout with a single work phase. */
-        fun empty(): WorkoutDraft = WorkoutDraft(name = "", phases = listOf(defaultPhase(PhaseType.WORK)))
+        /** A new workout with a single work phase and the countdown [defaultCountdownSeconds]. */
+        fun empty(defaultCountdownSeconds: Int = SettingsRepository.DEFAULT_COUNTDOWN_SECONDS): WorkoutDraft = WorkoutDraft(
+            name = "",
+            phases = listOf(defaultPhase(PhaseType.WORK)),
+            countdownSeconds = defaultCountdownSeconds,
+        )
 
-        /** Draft for editing [workout] in place; ids are kept so saving replaces it. */
-        fun of(workout: Workout): WorkoutDraft = WorkoutDraft(
+        /**
+         * Draft for editing [workout] in place; ids are kept so saving replaces it.
+         * A workout without its own countdown starts with [defaultCountdownSeconds].
+         */
+        fun of(workout: Workout, defaultCountdownSeconds: Int = SettingsRepository.DEFAULT_COUNTDOWN_SECONDS): WorkoutDraft = WorkoutDraft(
             id = workout.id,
             name = workout.name,
             phases = workout.phases.map { phaseOf(it, it.id) },
+            countdownSeconds = workout.countdownSeconds ?: defaultCountdownSeconds,
         )
 
-        /** Draft for a new workout named [name] with the phases of [workout] under new ids. */
-        fun copyOf(workout: Workout, name: String): WorkoutDraft = WorkoutDraft(
+        /**
+         * Draft for a new workout named [name] with the phases and countdown of [workout] under new ids.
+         * A workout without its own countdown gives [defaultCountdownSeconds].
+         */
+        fun copyOf(workout: Workout, name: String, defaultCountdownSeconds: Int = SettingsRepository.DEFAULT_COUNTDOWN_SECONDS): WorkoutDraft = WorkoutDraft(
             name = name,
             phases = workout.phases.map { phaseOf(it, UUID.randomUUID().toString()) },
+            countdownSeconds = workout.countdownSeconds ?: defaultCountdownSeconds,
         )
 
         /** Keeps only digits of [text], cut to [maxLength]. */
@@ -116,4 +133,4 @@ data class WorkoutDraft(
 }
 
 /** Reasons a draft cannot be saved; shown as a message instead of failing. */
-enum class EditorError { NAME_EMPTY, NO_PHASES, DURATION_INVALID, TOO_LONG }
+enum class EditorError { NO_PHASES, DURATION_INVALID, TOO_LONG }

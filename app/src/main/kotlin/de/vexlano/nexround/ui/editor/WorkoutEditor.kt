@@ -1,5 +1,6 @@
 package de.vexlano.nexround.ui.editor
 
+import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.domain.PhaseType
 import de.vexlano.nexround.domain.Workout
 import kotlinx.coroutines.CoroutineScope
@@ -14,26 +15,28 @@ data class EditorState(val draft: WorkoutDraft, val error: EditorError? = null)
 /**
  * State holder of the workout editor. [state] is `null` while the editor is closed.
  * A valid draft is handed to [saveWorkout] in [scope] and closes the editor; an invalid
- * one keeps it open with an [EditorError].
+ * one keeps it open with an [EditorError]. New workouts, and workouts without their own
+ * countdown, start with the countdown given by [defaultCountdownSeconds].
  */
 class WorkoutEditor(
     private val scope: CoroutineScope,
+    private val defaultCountdownSeconds: () -> Int = { SettingsRepository.DEFAULT_COUNTDOWN_SECONDS },
     private val saveWorkout: suspend (Workout) -> Unit,
 ) {
     private val mutableState = MutableStateFlow<EditorState?>(null)
     val state: StateFlow<EditorState?> = mutableState.asStateFlow()
 
     fun newWorkout() {
-        mutableState.value = EditorState(WorkoutDraft.empty())
+        mutableState.value = EditorState(WorkoutDraft.empty(defaultCountdownSeconds()))
     }
 
     fun edit(workout: Workout) {
-        mutableState.value = EditorState(WorkoutDraft.of(workout))
+        mutableState.value = EditorState(WorkoutDraft.of(workout, defaultCountdownSeconds()))
     }
 
     /** Opens a copy of [workout] that is saved as a new workout named [name]. */
     fun copy(workout: Workout, name: String) {
-        mutableState.value = EditorState(WorkoutDraft.copyOf(workout, name))
+        mutableState.value = EditorState(WorkoutDraft.copyOf(workout, name, defaultCountdownSeconds()))
     }
 
     fun close() {
@@ -41,6 +44,11 @@ class WorkoutEditor(
     }
 
     fun setName(name: String) = update { it.copy(name = name) }
+
+    /** Sets the start countdown; values that are not a valid countdown are ignored. */
+    fun setCountdown(seconds: Int) {
+        if (Workout.isValidCountdown(seconds)) update { it.copy(countdownSeconds = seconds) }
+    }
 
     fun addPhase() = update { it.addPhase() }
 

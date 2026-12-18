@@ -13,6 +13,7 @@ data class WorkoutDto(
     val phases: List<PhaseDto>,
     val rounds: Int? = null,
     val isBuiltIn: Boolean = false,
+    val countdownSeconds: Int? = null,
 )
 
 /** Persisted form of a [Phase]; [type] holds the [PhaseType] name. */
@@ -31,6 +32,7 @@ fun Workout.toDto(): WorkoutDto = WorkoutDto(
     phases = phases.map { it.toDto() },
     rounds = rounds,
     isBuiltIn = isBuiltIn,
+    countdownSeconds = countdownSeconds,
 )
 
 fun Phase.toDto(): PhaseDto = PhaseDto(
@@ -41,13 +43,17 @@ fun Phase.toDto(): PhaseDto = PhaseDto(
     colorHex = colorHex,
 )
 
-/** Converts back to the domain model; throws [IllegalArgumentException] on invalid data. */
+/**
+ * Converts back to the domain model; throws [IllegalArgumentException] on invalid data.
+ * An invalid stored countdown loads as `null`, so the workout follows the default countdown.
+ */
 fun WorkoutDto.toDomain(): Workout = Workout(
     id = id,
     name = name,
     phases = phases.map { it.toDomain() },
     rounds = rounds,
     isBuiltIn = isBuiltIn,
+    countdownSeconds = countdownSeconds?.takeIf(Workout::isValidCountdown),
 )
 
 /** Converts back to the domain model; throws [IllegalArgumentException] on invalid data. */

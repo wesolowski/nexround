@@ -5,6 +5,7 @@ import de.vexlano.nexround.domain.PhaseType
 import de.vexlano.nexround.domain.Workout
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class WorkoutJsonTest {
 
@@ -125,5 +126,39 @@ class WorkoutJsonTest {
         val json = """[{"id":"w","name":"x","phases":[{"id":"p","name":"A","durationMs":5000,"type":"JUMP","colorHex":"#FF0000"}],"rounds":1}]"""
 
         assertEquals(emptyList(), WorkoutJson.decode(json))
+    }
+
+    @Test
+    fun `countdown survives json round trip`() {
+        val withCountdown = endless.copy(countdownSeconds = 15)
+
+        assertEquals(listOf(withCountdown), WorkoutJson.decode(WorkoutJson.encode(listOf(withCountdown))))
+    }
+
+    @Test
+    fun `stored workout without countdown loads and follows the default`() {
+        val json = """[{"id":"w","name":"Alt","phases":[{"id":"p","name":"A","durationMs":5000,"type":"WORK","colorHex":"#FF0000"}],"rounds":null,"isBuiltIn":false}]"""
+
+        val workout = WorkoutJson.decode(json).single()
+
+        assertEquals("Alt", workout.name)
+        assertEquals(null, workout.countdownSeconds)
+    }
+
+    @Test
+    fun `unnamed workout survives json round trip`() {
+        val unnamed = endless.copy(name = "")
+
+        assertEquals(listOf(unnamed), WorkoutJson.decode(WorkoutJson.encode(listOf(unnamed))))
+    }
+
+    @Test
+    fun `stored workout with an invalid countdown loads with the default countdown`() {
+        val json = """[{"id":"w","name":"x","phases":[{"id":"p","name":"A","durationMs":5000,"type":"WORK","colorHex":"#FF0000"}],"countdownSeconds":3}]"""
+
+        val workouts = WorkoutJson.decode(json)
+
+        assertEquals(listOf("w"), workouts.map { it.id })
+        assertNull(workouts.single().countdownSeconds)
     }
 }

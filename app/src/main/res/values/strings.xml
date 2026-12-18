@@ -6,7 +6,7 @@
     <string name="timer_finished">Fertig</string>
     <string name="timer_countdown">Start in %1$d s</string>
     <string name="timer_preparing">Timer wird vorbereitet</string>
-    <string name="workouts_title">Workouts</string>
+    <string name="workouts_title">Vorlagen</string>
     <string name="action_start">Start</string>
     <string name="action_pause">Pause</string>
     <string name="action_resume">Weiter</string>
@@ -25,7 +25,7 @@
     <string name="delete_message">„%1$s“ wird endgültig gelöscht.</string>
     <string name="editor_title">Workout</string>
     <string name="editor_copy_name">%1$s (Kopie)</string>
-    <string name="editor_name">Name</string>
+    <string name="editor_name">Name (optional)</string>
     <string name="editor_phase_name">Name (optional)</string>
     <string name="editor_minutes">Min</string>
     <string name="editor_seconds">Sek</string>
@@ -35,14 +35,19 @@
     <string name="editor_move_up">Nach oben</string>
     <string name="editor_move_down">Nach unten</string>
     <string name="editor_remove_phase">Phase entfernen</string>
-    <string name="editor_error_name">Bitte einen Namen eingeben.</string>
     <string name="editor_error_no_phases">Mindestens eine Phase anlegen.</string>
     <string name="editor_error_duration">Jede Phase braucht eine Dauer von mindestens 0:01 (Sekunden 0–59).</string>
     <string name="editor_error_too_long">Eine Runde darf höchstens 4 Stunden dauern.</string>
     <string name="settings_title">Einstellungen</string>
     <string name="settings_countdown">Start-Countdown</string>
+    <string name="settings_countdown_default">Standard-Start-Countdown</string>
     <string name="settings_countdown_off">Aus</string>
     <string name="settings_countdown_seconds">%1$d s</string>
     <string name="settings_show_rounds">Rundenanzeige</string>
     <string name="settings_countdown_before_each_phase">Countdown-Ton vor jedem Wechsel</string>
+    <string name="quick_start_title">Schnellstart</string>
+    <string name="action_load_template">Vorlage laden</string>
+    <string name="action_save_as_template">Als Vorlage speichern</string>
+    <string name="action_decrease">%1$s kürzer</string>
+    <string name="action_increase">%1$s länger</string>
 </resources>

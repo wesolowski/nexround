@@ -1,6 +1,7 @@
 package de.vexlano.nexround.ui
 
 import de.vexlano.nexround.domain.TimerState
+import de.vexlano.nexround.domain.Workout
 import de.vexlano.nexround.ui.timer.TimerDisplay
 
 /** Result of a back press on the timer screen. */
@@ -18,4 +19,7 @@ object MainDecisions {
         state is TimerState.Finished -> BackAction.RESET_AND_TO_LIST
         else -> BackAction.TO_LIST
     }
+
+    /** Start countdown of [workout] in ms; a workout without its own countdown uses [defaultSeconds]. */
+    fun leadInMs(workout: Workout, defaultSeconds: Int): Long = (workout.countdownSeconds ?: defaultSeconds) * 1000L
 }

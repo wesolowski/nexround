@@ -40,6 +40,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val settingsRepository = SettingsRepository(application.appDataStore)
     private val service = MutableStateFlow<TimerService?>(null)
     private val selected = MutableStateFlow<Workout?>(null)
+    private val templates = MutableStateFlow(false)
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
@@ -55,7 +56,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .flatMapLatest { it?.state ?: flowOf(TimerState.Idle) }
         .onEach { state -> TimerDisplay.activeWorkout(state)?.let { selected.value = it } }
 
-    val uiState: StateFlow<MainUiState> = combine(workoutRepository.workouts, selected, timerState, settingsRepository.showRounds, MainUiState::resolve)
+    val uiState: StateFlow<MainUiState> = combine(workoutRepository.workouts, selected, timerState, settingsRepository.showRounds, templates, MainUiState::resolve)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MainUiState(emptyList(), null))
 
     init {
@@ -66,7 +67,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         selected.value = workout
     }
 
-    /** Returns to the list; swallowed while a workout is in progress so it cannot be left by accident. */
+    /** Shows the template list instead of the quick start. */
+    fun openTemplates() {
+        templates.value = true
+    }
+
+    /** Returns from the template list to the quick start. */
+    fun closeTemplates() {
+        templates.value = false
+    }
+
+    /** Leaves the timer for the template list or the quick start; swallowed while a workout is in progress so it cannot be left by accident. */
     fun back() {
         when (MainDecisions.back(service.value?.state?.value ?: TimerState.Idle)) {
             BackAction.IGNORE -> return
@@ -77,14 +88,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Starts the selected workout after the configured countdown. A tap before the
+     * Starts the selected workout after its own countdown, or the default countdown when it has none. A tap before the
      * service is bound is queued until the binding arrives; a tap while a workout is
      * in progress is ignored.
      */
     fun start() {
         val workout = selected.value ?: return
         viewModelScope.launch {
-            val leadInMs = settingsRepository.countdownSeconds.first() * 1000L
+            val leadInMs = MainDecisions.leadInMs(workout, settingsRepository.countdownSeconds.first())
             val timer = service.filterNotNull().first()
             if (MainDecisions.canStart(timer.state.value)) timer.start(workout, leadInMs)
         }

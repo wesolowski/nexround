@@ -4,19 +4,24 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.vexlano.nexround.R
+import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.data.WorkoutRepository
 import de.vexlano.nexround.data.appDataStore
 import de.vexlano.nexround.domain.Workout
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 
-/** Hosts the [WorkoutEditor]; saved workouts go to the [WorkoutRepository]. */
+/** Hosts the [WorkoutEditor]; saved workouts go to the [WorkoutRepository], the default countdown comes from the [SettingsRepository]. */
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
 
     private val workoutRepository = WorkoutRepository(application.appDataStore)
+    private val defaultCountdownSeconds = SettingsRepository(application.appDataStore).countdownSeconds
+        .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.DEFAULT_COUNTDOWN_SECONDS)
 
-    val editor = WorkoutEditor(viewModelScope, workoutRepository::save)
+    val editor = WorkoutEditor(viewModelScope, defaultCountdownSeconds::value, workoutRepository::save)
 
-    /** Opens a copy of [workout] named like "Boxen (Kopie)". */
+    /** Opens a copy of [workout] named like "Boxen (Kopie)"; the copy of an unnamed workout stays unnamed. */
     fun copy(workout: Workout) {
-        editor.copy(workout, getApplication<Application>().getString(R.string.editor_copy_name, workout.name))
+        editor.copy(workout, workout.label?.let { getApplication<Application>().getString(R.string.editor_copy_name, it) }.orEmpty())
     }
 }

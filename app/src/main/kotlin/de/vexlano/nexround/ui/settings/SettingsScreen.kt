@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import de.vexlano.nexround.R
 import de.vexlano.nexround.data.SettingsRepository
 
-/** Settings: start countdown off or 5 to 30 seconds, round counter on or off, countdown cue before each phase change on or off. */
+/** Settings: default start countdown for new workouts and the quick start (off or 5 to 30 seconds), round counter on or off, countdown cue before each phase change on or off. */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
@@ -42,7 +42,7 @@ fun SettingsScreen(
             )
             TextButton(onClick = onClose) { Text(text = stringResource(R.string.action_done)) }
         }
-        Text(text = stringResource(R.string.settings_countdown), style = MaterialTheme.typography.titleMedium)
+        Text(text = stringResource(R.string.settings_countdown_default), style = MaterialTheme.typography.titleMedium)
         Column(modifier = Modifier.selectableGroup()) {
             SettingsUiState.COUNTDOWN_OPTIONS.forEach { seconds ->
                 Row(
