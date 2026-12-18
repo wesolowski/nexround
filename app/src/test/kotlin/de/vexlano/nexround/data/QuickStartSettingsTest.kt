@@ -47,6 +47,11 @@ class QuickStartSettingsTest {
     }
 
     @Test
+    fun `one phase above zero is enough to start`() {
+        assertTrue(QuickStartSettings(phaseSeconds = listOf(0, 15, 0)).canStart)
+    }
+
+    @Test
     fun `defaults are three minutes and one minute`() {
         assertEquals(listOf(180, 60), QuickStartSettings().phaseSeconds)
     }

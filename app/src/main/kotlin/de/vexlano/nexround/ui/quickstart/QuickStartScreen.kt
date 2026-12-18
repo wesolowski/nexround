@@ -104,7 +104,7 @@ fun QuickStartScreen(
         OutlinedButton(onClick = onLoadTemplate, modifier = Modifier.fillMaxWidth()) {
             Text(text = stringResource(R.string.action_load_template))
         }
-        TextButton(onClick = onSaveAsTemplate, modifier = Modifier.fillMaxWidth()) {
+        TextButton(onClick = onSaveAsTemplate, enabled = settings.canStart, modifier = Modifier.fillMaxWidth()) {
             Text(text = stringResource(R.string.action_save_as_template))
         }
     }
