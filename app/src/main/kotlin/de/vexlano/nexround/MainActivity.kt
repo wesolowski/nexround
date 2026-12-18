@@ -21,6 +21,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import de.vexlano.nexround.ui.MainViewModel
 import de.vexlano.nexround.ui.NexRoundApp
 import de.vexlano.nexround.ui.editor.EditorViewModel
+import de.vexlano.nexround.ui.quickstart.QuickStartViewModel
 import de.vexlano.nexround.ui.settings.SettingsViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -31,6 +32,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
     private val editorViewModel: EditorViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
+    private val quickStartViewModel: QuickStartViewModel by viewModels()
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.start()
@@ -54,11 +56,13 @@ class MainActivity : ComponentActivity() {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             val editorState by editorViewModel.editor.state.collectAsStateWithLifecycle()
             val settings by settingsViewModel.state.collectAsStateWithLifecycle()
+            val quickStart by quickStartViewModel.state.collectAsStateWithLifecycle()
             NexRoundApp(
                 state = state,
                 editorState = editorState,
                 editor = editorViewModel.editor,
                 settings = settings,
+                quickStart = quickStart,
                 onSelect = viewModel::select,
                 onBack = viewModel::back,
                 onStart = ::startTimer,
@@ -74,8 +78,28 @@ class MainActivity : ComponentActivity() {
                 onShowRounds = settingsViewModel::setShowRounds,
                 onCountdownBeforeEachPhase = settingsViewModel::setCountdownBeforeEachPhase,
                 onCloseSettings = settingsViewModel::close,
+                onStepWork = quickStartViewModel::stepWork,
+                onStepRest = quickStartViewModel::stepRest,
+                onQuickStartCountdown = quickStartViewModel::setCountdown,
+                onQuickStart = ::startQuickStart,
+                onSaveQuickStartAsTemplate = ::saveQuickStartAsTemplate,
+                onOpenTemplates = viewModel::openTemplates,
+                onCloseTemplates = viewModel::closeTemplates,
             )
         }
+    }
+
+    /** Shows the timer for the quick start workout and starts it right away. */
+    private fun startQuickStart() {
+        val workout = quickStartViewModel.workout() ?: return
+        viewModel.select(workout)
+        startTimer()
+    }
+
+    /** Opens the editor with an unnamed copy of the quick start workout. */
+    private fun saveQuickStartAsTemplate() {
+        val workout = quickStartViewModel.workout() ?: return
+        editorViewModel.editor.copy(workout, "")
     }
 
     /** Asks for the notification permission first on API 33+; the timer starts either way. */

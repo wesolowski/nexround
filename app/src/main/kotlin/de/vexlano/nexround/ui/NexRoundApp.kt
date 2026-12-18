@@ -9,11 +9,13 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import de.vexlano.nexround.data.QuickStartSettings
 import de.vexlano.nexround.domain.Workout
 import de.vexlano.nexround.ui.editor.EditorScreen
 import de.vexlano.nexround.ui.editor.EditorState
 import de.vexlano.nexround.ui.editor.WorkoutEditor
 import de.vexlano.nexround.ui.list.WorkoutListScreen
+import de.vexlano.nexround.ui.quickstart.QuickStartScreen
 import de.vexlano.nexround.ui.settings.SettingsScreen
 import de.vexlano.nexround.ui.settings.SettingsUiState
 import de.vexlano.nexround.ui.timer.TimerScreen
@@ -27,7 +29,8 @@ private val colors = darkColorScheme(
 
 /**
  * Root composable: the timer when [MainUiState.timer] is set, else the editor when [editorState]
- * is set, else the settings when [settings] is set, otherwise the workout list.
+ * is set, else the settings when [settings] is set, else the template list when
+ * [MainUiState.showTemplates] is set, otherwise the quick start once [quickStart] is loaded.
  */
 @Composable
 fun NexRoundApp(
@@ -35,6 +38,7 @@ fun NexRoundApp(
     editorState: EditorState?,
     editor: WorkoutEditor,
     settings: SettingsUiState?,
+    quickStart: QuickStartSettings?,
     onSelect: (Workout) -> Unit,
     onBack: () -> Unit,
     onStart: () -> Unit,
@@ -50,6 +54,13 @@ fun NexRoundApp(
     onShowRounds: (Boolean) -> Unit,
     onCountdownBeforeEachPhase: (Boolean) -> Unit,
     onCloseSettings: () -> Unit,
+    onStepWork: (Int) -> Unit,
+    onStepRest: (Int) -> Unit,
+    onQuickStartCountdown: (Int) -> Unit,
+    onQuickStart: () -> Unit,
+    onSaveQuickStartAsTemplate: () -> Unit,
+    onOpenTemplates: () -> Unit,
+    onCloseTemplates: () -> Unit,
 ) {
     MaterialTheme(colorScheme = colors) {
         Surface(modifier = Modifier.fillMaxSize()) {
@@ -75,13 +86,28 @@ fun NexRoundApp(
                     )
                 }
 
-                else -> WorkoutListScreen(
-                    workouts = state.workouts,
-                    onSelect = onSelect,
-                    onNew = onNew,
-                    onEdit = onEdit,
-                    onCopy = onCopy,
-                    onDelete = onDelete,
+                state.showTemplates -> {
+                    BackHandler(onBack = onCloseTemplates)
+                    WorkoutListScreen(
+                        workouts = state.workouts,
+                        onSelect = onSelect,
+                        onNew = onNew,
+                        onEdit = onEdit,
+                        onCopy = onCopy,
+                        onDelete = onDelete,
+                        onSettings = onOpenSettings,
+                        modifier = Modifier.safeDrawingPadding(),
+                    )
+                }
+
+                quickStart != null -> QuickStartScreen(
+                    settings = quickStart,
+                    onStepWork = onStepWork,
+                    onStepRest = onStepRest,
+                    onCountdown = onQuickStartCountdown,
+                    onStart = onQuickStart,
+                    onLoadTemplate = onOpenTemplates,
+                    onSaveAsTemplate = onSaveQuickStartAsTemplate,
                     onSettings = onOpenSettings,
                     modifier = Modifier.safeDrawingPadding(),
                 )

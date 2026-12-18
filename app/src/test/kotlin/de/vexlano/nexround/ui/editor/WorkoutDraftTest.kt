@@ -25,8 +25,36 @@ class WorkoutDraftTest {
     }
 
     @Test
-    fun `blank name is rejected`() {
-        assertEquals(EditorError.NAME_EMPTY, valid.copy(name = "  ").validate())
+    fun `blank name is allowed and saved unnamed`() {
+        val draft = valid.copy(name = "  ")
+
+        assertNull(draft.validate())
+        assertEquals("", draft.toWorkout().name)
+    }
+
+    @Test
+    fun `countdown of the draft becomes the countdown of the workout`() {
+        assertEquals(15, valid.copy(countdownSeconds = 15).toWorkout().countdownSeconds)
+        assertEquals(0, valid.copy(countdownSeconds = 0).toWorkout().countdownSeconds)
+    }
+
+    @Test
+    fun `new draft takes the default countdown`() {
+        assertEquals(10, WorkoutDraft.empty(10).countdownSeconds)
+    }
+
+    @Test
+    fun `workout with its own countdown keeps it in the draft`() {
+        val workout = valid.copy(countdownSeconds = 25).toWorkout()
+
+        assertEquals(25, WorkoutDraft.of(workout, defaultCountdownSeconds = 5).countdownSeconds)
+        assertEquals(25, WorkoutDraft.copyOf(workout, "Kopie", defaultCountdownSeconds = 5).countdownSeconds)
+    }
+
+    @Test
+    fun `workout without its own countdown gets the default in the draft`() {
+        assertEquals(30, WorkoutDraft.of(BuiltInWorkouts.boxing, defaultCountdownSeconds = 30).countdownSeconds)
+        assertEquals(0, WorkoutDraft.copyOf(BuiltInWorkouts.boxing, "Kopie", defaultCountdownSeconds = 0).countdownSeconds)
     }
 
     @Test
@@ -81,7 +109,7 @@ class WorkoutDraftTest {
 
     @Test
     fun `invalid draft cannot become a workout`() {
-        assertFailsWith<IllegalArgumentException> { valid.copy(name = "").toWorkout() }
+        assertFailsWith<IllegalArgumentException> { valid.copy(phases = emptyList()).toWorkout() }
     }
 
     @Test

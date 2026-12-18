@@ -15,7 +15,8 @@ import kotlin.test.assertTrue
 class WorkoutEditorTest {
 
     private val saved = mutableListOf<Workout>()
-    private val editor = WorkoutEditor(CoroutineScope(Dispatchers.Unconfined)) { saved += it }
+    private var defaultCountdown = 5
+    private val editor = WorkoutEditor(CoroutineScope(Dispatchers.Unconfined), { defaultCountdown }) { saved += it }
 
     private fun enterSandsack() {
         editor.newWorkout()
@@ -48,14 +49,51 @@ class WorkoutEditorTest {
     }
 
     @Test
-    fun `empty name shows an error and saves nothing`() {
+    fun `workout without a name is saved unnamed`() {
         enterSandsack()
-        editor.setName("")
+        editor.setName(" ")
 
         editor.save()
 
-        assertEquals(EditorError.NAME_EMPTY, editor.state.value?.error)
-        assertTrue(saved.isEmpty())
+        assertNull(editor.state.value)
+        assertEquals("", saved.single().name)
+        assertNull(saved.single().label)
+    }
+
+    @Test
+    fun `new workout starts with the default countdown`() {
+        defaultCountdown = 10
+
+        enterSandsack()
+        editor.save()
+
+        assertEquals(10, saved.single().countdownSeconds)
+    }
+
+    @Test
+    fun `countdown can be set per workout`() {
+        enterSandsack()
+        editor.setCountdown(0)
+        editor.save()
+
+        assertEquals(0, saved.single().countdownSeconds)
+    }
+
+    @Test
+    fun `invalid countdown is ignored`() {
+        enterSandsack()
+        editor.setCountdown(3)
+
+        assertEquals(5, editor.state.value?.draft?.countdownSeconds)
+    }
+
+    @Test
+    fun `editing a workout without its own countdown starts with the default`() {
+        defaultCountdown = 20
+
+        editor.edit(BuiltInWorkouts.boxing)
+
+        assertEquals(20, editor.state.value?.draft?.countdownSeconds)
     }
 
     @Test
@@ -85,6 +123,7 @@ class WorkoutEditorTest {
     @Test
     fun `editing after an error clears it`() {
         editor.newWorkout()
+        editor.removePhase(0)
         editor.save()
         assertNotNull(editor.state.value?.error)
 

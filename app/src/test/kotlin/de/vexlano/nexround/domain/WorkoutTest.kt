@@ -3,6 +3,7 @@ package de.vexlano.nexround.domain
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 class WorkoutTest {
 
@@ -31,9 +32,35 @@ class WorkoutTest {
     }
 
     @Test
-    fun `Workout with blank name throws`() {
-        assertFailsWith<IllegalArgumentException> {
-            Workout(name = "  ", phases = listOf(phase("X", 5_000)), rounds = 1)
+    fun `Workout with blank name is unnamed`() {
+        val workout = Workout(name = "  ", phases = listOf(phase("X", 5_000)), rounds = 1)
+
+        assertNull(workout.label)
+    }
+
+    @Test
+    fun `label is the trimmed name`() {
+        assertEquals("Boxen", Workout(name = " Boxen ", phases = listOf(phase("X", 5_000)), rounds = 1).label)
+    }
+
+    @Test
+    fun `countdown is optional and defaults to none`() {
+        assertNull(Workout(name = "", phases = listOf(phase("X", 5_000)), rounds = null).countdownSeconds)
+    }
+
+    @Test
+    fun `countdown accepts off and five to thirty seconds`() {
+        listOf(0, 5, 17, 30).forEach {
+            assertEquals(it, Workout(name = "", phases = listOf(phase("X", 5_000)), rounds = null, countdownSeconds = it).countdownSeconds)
+        }
+    }
+
+    @Test
+    fun `countdown outside the allowed values throws`() {
+        listOf(-1, 1, 4, 31).forEach {
+            assertFailsWith<IllegalArgumentException> {
+                Workout(name = "", phases = listOf(phase("X", 5_000)), rounds = null, countdownSeconds = it)
+            }
         }
     }
 

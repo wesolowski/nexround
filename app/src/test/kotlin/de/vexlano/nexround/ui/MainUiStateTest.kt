@@ -89,4 +89,26 @@ class MainUiStateTest {
         assertEquals(TimerStatus.FINISHED, state.timer?.status)
         assertTrue(state.handlesBack)
     }
+
+    @Test
+    fun `list title is the workout name`() {
+        val state = MainUiState.resolve(workouts, selected = null, timerState = TimerState.Idle)
+
+        assertEquals(listOf("Boxen", "HIIT"), state.workouts.map { it.title })
+    }
+
+    @Test
+    fun `unnamed workout is titled by its phase times`() {
+        val unnamed = boxing.copy(name = " ")
+
+        val state = MainUiState.resolve(listOf(unnamed), selected = null, timerState = TimerState.Idle)
+
+        assertEquals("3:00 / 1:00", state.workouts.single().title)
+    }
+
+    @Test
+    fun `template list is shown only on request`() {
+        assertFalse(MainUiState.resolve(workouts, selected = null, timerState = TimerState.Idle).showTemplates)
+        assertTrue(MainUiState.resolve(workouts, selected = null, timerState = TimerState.Idle, showTemplates = true).showTemplates)
+    }
 }

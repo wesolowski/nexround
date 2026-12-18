@@ -43,4 +43,16 @@ class MainDecisionsTest {
     fun `back from finished resets the timer and returns to the list`() {
         assertEquals(BackAction.RESET_AND_TO_LIST, MainDecisions.back(TimerState.Finished))
     }
+
+    @Test
+    fun `lead in uses the countdown of the workout`() {
+        assertEquals(10_000L, MainDecisions.leadInMs(workout.copy(countdownSeconds = 10), defaultSeconds = 5))
+        assertEquals(0L, MainDecisions.leadInMs(workout.copy(countdownSeconds = 0), defaultSeconds = 5))
+    }
+
+    @Test
+    fun `lead in of a workout without its own countdown uses the default`() {
+        assertEquals(20_000L, MainDecisions.leadInMs(workout, defaultSeconds = 20))
+        assertEquals(0L, MainDecisions.leadInMs(workout, defaultSeconds = 0))
+    }
 }

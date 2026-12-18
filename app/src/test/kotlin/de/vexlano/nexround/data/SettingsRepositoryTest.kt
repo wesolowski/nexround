@@ -83,4 +83,57 @@ class SettingsRepositoryTest {
 
         assertFalse(repository.countdownBeforeEachPhase.first())
     }
+
+    @Test
+    fun `quick start defaults to three minutes work, one minute rest and the default countdown`() = runBlocking {
+        assertEquals(QuickStartSettings(workSeconds = 180, restSeconds = 60, countdownSeconds = 5), repository.quickStart.first())
+    }
+
+    @Test
+    fun `quick start countdown follows the default until it is picked`() = runBlocking {
+        repository.setCountdownSeconds(20)
+        repository.updateQuickStart { it.stepWork(1) }
+
+        assertEquals(20, repository.quickStart.first().countdownSeconds)
+
+        repository.updateQuickStart { it.copy(countdownSeconds = 0) }
+        repository.setCountdownSeconds(10)
+
+        assertEquals(0, repository.quickStart.first().countdownSeconds)
+    }
+
+    @Test
+    fun `quick start countdown picked equal to the default stays when the default changes`() = runBlocking {
+        repository.setQuickStartCountdown(5)
+        repository.setCountdownSeconds(10)
+
+        assertEquals(5, repository.quickStart.first().countdownSeconds)
+    }
+
+    @Test
+    fun `invalid quick start countdown is rejected`() = runBlocking {
+        assertFailsWith<IllegalArgumentException> { repository.setQuickStartCountdown(3) }
+        Unit
+    }
+
+    @Test
+    fun `quick start values are remembered by a new repository instance`() = runBlocking {
+        repository.updateQuickStart { it.stepWork(-4).stepRest(2) }
+
+        val stored = SettingsRepository(dataStore).quickStart.first()
+
+        assertEquals(120, stored.workSeconds)
+        assertEquals(90, stored.restSeconds)
+    }
+
+    @Test
+    fun `invalid stored quick start values fall back to defaults`() = runBlocking {
+        dataStore.edit {
+            it[intPreferencesKey("quick_start_work_seconds")] = 0
+            it[intPreferencesKey("quick_start_rest_seconds")] = -15
+            it[intPreferencesKey("quick_start_countdown_seconds")] = 3
+        }
+
+        assertEquals(QuickStartSettings(), repository.quickStart.first())
+    }
 }

@@ -34,7 +34,7 @@ import de.vexlano.nexround.domain.Workout
 import de.vexlano.nexround.ui.WorkoutListItem
 
 /**
- * Start screen listing all workouts; tapping one opens its timer. Saved workouts can be
+ * Template list of all workouts; tapping one opens its timer. Saved workouts can be
  * edited and deleted, presets only edited as a copy.
  */
 @Composable
@@ -48,7 +48,7 @@ fun WorkoutListScreen(
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var pendingDelete by remember { mutableStateOf<Workout?>(null) }
+    var pendingDelete by remember { mutableStateOf<WorkoutListItem?>(null) }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -75,7 +75,7 @@ fun WorkoutListScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 8.dp)) {
-                    Text(text = item.workout.name, style = MaterialTheme.typography.titleLarge)
+                    Text(text = item.title, style = MaterialTheme.typography.titleLarge)
                     Text(
                         text = item.summary,
                         style = MaterialTheme.typography.bodyMedium,
@@ -90,7 +90,7 @@ fun WorkoutListScreen(
                             TextButton(onClick = { onEdit(item.workout) }) {
                                 Text(text = stringResource(R.string.action_edit))
                             }
-                            TextButton(onClick = { pendingDelete = item.workout }) {
+                            TextButton(onClick = { pendingDelete = item }) {
                                 Text(text = stringResource(R.string.action_delete))
                             }
                         }
@@ -105,15 +105,15 @@ fun WorkoutListScreen(
             }
         }
     }
-    pendingDelete?.let { workout ->
+    pendingDelete?.let { item ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
             title = { Text(text = stringResource(R.string.delete_title)) },
-            text = { Text(text = stringResource(R.string.delete_message, workout.name)) },
+            text = { Text(text = stringResource(R.string.delete_message, item.title)) },
             confirmButton = {
                 TextButton(onClick = {
                     pendingDelete = null
-                    onDelete(workout)
+                    onDelete(item.workout)
                 }) {
                     Text(text = stringResource(R.string.action_delete))
                 }

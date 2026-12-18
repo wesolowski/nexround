@@ -34,8 +34,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.vexlano.nexround.R
 import de.vexlano.nexround.domain.PhaseType
+import de.vexlano.nexround.ui.CountdownPicker
 
-/** Editor for a workout's name and phases. Renders [state] and forwards every input to [editor]. */
+/** Editor for a workout's optional name, start countdown and phases. Renders [state] and forwards every input to [editor]. */
 @Composable
 fun EditorScreen(
     state: EditorState,
@@ -76,6 +77,12 @@ fun EditorScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(text = stringResource(R.string.settings_countdown), style = MaterialTheme.typography.titleMedium)
+                CountdownPicker(selectedSeconds = draft.countdownSeconds, onSelect = editor::setCountdown)
+            }
         }
         itemsIndexed(draft.phases, key = { _, phase -> phase.id }) { index, phase ->
             PhaseCard(
@@ -170,7 +177,6 @@ private fun PhaseCard(
 }
 
 private fun messageOf(error: EditorError): Int = when (error) {
-    EditorError.NAME_EMPTY -> R.string.editor_error_name
     EditorError.NO_PHASES -> R.string.editor_error_no_phases
     EditorError.DURATION_INVALID -> R.string.editor_error_duration
     EditorError.TOO_LONG -> R.string.editor_error_too_long
