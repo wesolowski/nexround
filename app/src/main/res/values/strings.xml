@@ -5,6 +5,7 @@
     <string name="timer_paused">Pausiert</string>
     <string name="timer_finished">Fertig</string>
     <string name="timer_countdown">Start in %1$d s</string>
+    <string name="timer_preparing">Timer wird vorbereitet</string>
     <string name="workouts_title">Workouts</string>
     <string name="action_start">Start</string>
     <string name="action_pause">Pause</string>

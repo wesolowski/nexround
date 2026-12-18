@@ -258,4 +258,124 @@ class TimerControllerTest {
         assertEquals(1, state.currentRound)
         assertEquals(5_000L, state.remainingMs)
     }
+
+    @Test
+    fun `restore advances a running timer by the time elapsed since its anchor`() {
+        val before = TimerController(FakeTimeSource(1_000))
+        before.start(tabata)
+        val saved = before.state.value
+        val anchor = before.anchorMs
+
+        val after = TimerController(FakeTimeSource(anchor + 7_000))
+        assertTrue(after.restore(saved, anchor))
+
+        val state = after.state.value as Running
+        assertEquals(1, state.currentRound)
+        assertEquals(1, state.currentPhaseIndex)
+        assertEquals(3_000L, state.remainingMs)
+    }
+
+    @Test
+    fun `restore crosses rounds when the gap spans several phases`() {
+        val saved = Running(tabata, currentRound = 1, currentPhaseIndex = 0, remainingMs = 2_000)
+        val controller = TimerController(FakeTimeSource(10_000 + 2_000 + 5_000 + 1_500))
+
+        controller.restore(saved, 10_000)
+
+        val state = controller.state.value as Running
+        assertEquals(2, state.currentRound)
+        assertEquals(0, state.currentPhaseIndex)
+        assertEquals(3_500L, state.remainingMs)
+    }
+
+    @Test
+    fun `restore of a countdown carries the elapsed time into the first phase`() {
+        val saved = TimerState.Countdown(tabata, remainingMs = 3_000)
+        val controller = TimerController(FakeTimeSource(5_000))
+
+        controller.restore(saved, 1_000)
+
+        val state = controller.state.value as Running
+        assertEquals(0, state.currentPhaseIndex)
+        assertEquals(4_000L, state.remainingMs)
+    }
+
+    @Test
+    fun `restore finishes a workout whose end passed while the process was dead`() {
+        val saved = Running(tabata, currentRound = 3, currentPhaseIndex = 1, remainingMs = 1_000)
+        val controller = TimerController(FakeTimeSource(10_000))
+
+        controller.restore(saved, 0)
+
+        assertEquals(TimerState.Finished, controller.state.value)
+    }
+
+    @Test
+    fun `restore keeps a paused timer paused regardless of elapsed time`() {
+        val paused = TimerState.Paused(Running(tabata, currentRound = 2, currentPhaseIndex = 0, remainingMs = 4_200))
+        val controller = TimerController(FakeTimeSource(1_000_000))
+
+        assertTrue(controller.restore(paused, 0))
+
+        assertEquals(paused, controller.state.value)
+    }
+
+    @Test
+    fun `resume after a paused restore continues from the paused remaining time`() {
+        val paused = TimerState.Paused(Running(tabata, currentRound = 2, currentPhaseIndex = 0, remainingMs = 4_200))
+        val time = FakeTimeSource(1_000_000)
+        val controller = TimerController(time)
+        controller.restore(paused, 0)
+
+        controller.resume()
+        time.now += 200
+        controller.tick()
+
+        assertEquals(4_000L, (controller.state.value as Running).remainingMs)
+    }
+
+    @Test
+    fun `ticks after a restore count from the restore time`() {
+        val saved = Running(tabata, currentRound = 1, currentPhaseIndex = 0, remainingMs = 5_000)
+        val time = FakeTimeSource(2_000)
+        val controller = TimerController(time)
+        controller.restore(saved, 0)
+
+        time.now += 500
+        controller.tick()
+
+        assertEquals(2_500L, (controller.state.value as Running).remainingMs)
+    }
+
+    @Test
+    fun `restore is ignored while a timer is already active`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata)
+        val saved = Running(tabata, currentRound = 3, currentPhaseIndex = 1, remainingMs = 1_000)
+
+        assertFalse(controller.restore(saved, 0))
+
+        assertEquals(1, (controller.state.value as Running).currentRound)
+    }
+
+    @Test
+    fun `restore rejects inactive states`() {
+        val controller = TimerController(FakeTimeSource(0))
+
+        assertFalse(controller.restore(TimerState.Finished, 0))
+        assertFalse(controller.restore(TimerState.Idle, 0))
+        assertEquals(TimerState.Idle, controller.state.value)
+    }
+
+    @Test
+    fun `anchor follows the last tick`() {
+        val time = FakeTimeSource(1_000)
+        val controller = TimerController(time)
+        controller.start(tabata)
+        time.now = 1_800
+        controller.tick()
+
+        assertEquals(1_800L, controller.anchorMs)
+    }
 }
