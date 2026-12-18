@@ -1,56 +1,58 @@
 # NexRound
 
-Boxing- und Intervall-Timer für Android. Ohne Werbung, ohne Tracking, ohne Konto.
+**English** · [Deutsch](README.de.md)
 
-## Funktionen
+Boxing and interval timer for Android. No ads, no tracking, no account.
 
-- **Vorlagen**: „Boxen“ (3:00 Runde / 1:00 Pause) und „HIIT“ (0:30 / 0:30 / 1:00 / 0:30), beide endlos, bis du stoppst.
-- **Eigene Workouts**: beliebig viele Phasen mit Name, Dauer und Typ (Arbeit, Pause, Vorbereitung – farblich unterschieden), in beliebiger Reihenfolge. Workouts laufen endlos, bis du stoppst. Vorlagen lassen sich als Kopie bearbeiten.
-- **Start-Countdown**: Vorlauf zum Handschuhe-Anziehen, 5–30 Sekunden oder aus. Piepton in den letzten drei Sekunden.
-- **Gong bei jedem Phasenwechsel**, auch bei ausgeschaltetem Bildschirm. Läuft parallel Musik, wird sie kurz leiser statt gestoppt.
-- **Läuft im Hintergrund weiter**: Timer mit Benachrichtigung; der Bildschirm bleibt während des Trainings an.
-- Pause, Weiter und Stopp, große gut lesbare Anzeige, dunkles Design.
+## Features
 
-## Voraussetzungen
+- **Presets**: "Boxen" (3:00 round / 1:00 rest) and "HIIT" (0:30 / 0:30 / 1:00 / 0:30), both run endlessly until you stop.
+- **Custom workouts**: any number of phases with name, duration and type (work, rest, preparation – colour-coded), in any order. Workouts run endlessly until you stop. Presets can be edited as a copy.
+- **Start countdown**: lead-in time to put your gloves on, 5–30 seconds or off. Beeps during the last three seconds.
+- **Bell on every phase change**, even with the screen off. Music playing in parallel is briefly lowered instead of stopped.
+- **Keeps running in the background**: timer with notification; the screen stays on during a workout.
+- Pause, resume and stop, large easy-to-read display, dark theme.
 
-- Android 8.0 (API 26) oder neuer
-- Zum Bauen: JDK 17–21 und das Android SDK (Platform 36, Build-Tools 36.1.0)
+## Requirements
 
-## Bauen und installieren
+- Android 8.0 (API 26) or newer
+- To build: JDK 17–21 and the Android SDK (Platform 36, Build-Tools 36.1.0)
 
-`local.properties` im Projektverzeichnis anlegen und den SDK-Pfad eintragen:
+## Build and install
+
+Create `local.properties` in the project directory and set the SDK path:
 
 ```properties
-sdk.dir=/pfad/zum/android/sdk
+sdk.dir=/path/to/android/sdk
 ```
 
-Dann:
+Then:
 
 ```bash
-./gradlew assembleDebug    # APK unter app/build/outputs/apk/debug/
-./gradlew installDebug     # direkt auf ein angeschlossenes Gerät
+./gradlew assembleDebug    # APK in app/build/outputs/apk/debug/
+./gradlew installDebug     # install on a connected device
 ```
 
-## Entwicklung
+## Development
 
 ```bash
-./gradlew test     # Unit-Tests
-./gradlew check    # Lint und alle Tests
-ktlint -F <datei>  # Code-Style
+./gradlew test     # unit tests
+./gradlew check    # lint and all tests
+ktlint -F <file>   # code style
 ```
 
-## Aufbau
+## Structure
 
-| Paket      | Inhalt                                                                 |
-|------------|------------------------------------------------------------------------|
-| `domain/`  | Reines Kotlin: Workout, Phasen und die deterministische Timer-Engine    |
-| `service/` | Foreground Service, der die Engine im Hintergrund antreibt             |
-| `audio/`   | Wiedergabe von Gong und Countdown-Piepton                              |
-| `data/`    | Speicherung von Workouts und Einstellungen (DataStore)                 |
-| `ui/`      | Jetpack Compose: Liste, Timer, Editor, Einstellungen                   |
+| Package    | Contents                                                          |
+|------------|-------------------------------------------------------------------|
+| `domain/`  | Pure Kotlin: workout, phases and the deterministic timer engine   |
+| `service/` | Foreground service that drives the engine in the background       |
+| `audio/`   | Playback of bell and countdown beep                               |
+| `data/`    | Storage of workouts and settings (DataStore)                      |
+| `ui/`      | Jetpack Compose: list, timer, editor, settings                    |
 
-Die Engine berechnet jeden neuen Zustand rein aus altem Zustand und Ereignis. Töne und Benachrichtigung leitet der Service aus dem Vergleich von altem und neuem Zustand ab.
+The engine computes every new state purely from the previous state and an event. The service derives sounds and the notification by comparing the old and new state.
 
-## Datenschutz
+## Privacy
 
-Die App benötigt keinen Internetzugriff und speichert alles nur lokal auf dem Gerät. Es gibt keine Analyse-, Werbe- oder Tracking-Bibliotheken.
+The app needs no internet access and stores everything locally on the device. There are no analytics, advertising or tracking libraries.
