@@ -6,7 +6,7 @@ import de.vexlano.nexround.domain.PhaseType
 import de.vexlano.nexround.domain.Workout
 import java.util.UUID
 
-/** A phase as typed into the editor; [minutes] and [seconds] hold the raw digit input. */
+/** A phase as typed into the editor; [name] is optional, [minutes] and [seconds] hold the raw digit input. */
 data class PhaseDraft(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
@@ -25,7 +25,6 @@ data class WorkoutDraft(
     fun validate(): EditorError? = when {
         name.isBlank() -> EditorError.NAME_EMPTY
         phases.isEmpty() -> EditorError.NO_PHASES
-        phases.any { it.name.isBlank() } -> EditorError.PHASE_NAME_EMPTY
         phases.any { durationMsOf(it) == null } -> EditorError.DURATION_INVALID
         phases.sumOf { durationMsOf(it) ?: 0L } > Workout.MAX_TOTAL_DURATION_MS -> EditorError.TOO_LONG
         else -> null
@@ -110,11 +109,11 @@ data class WorkoutDraft(
         )
 
         private fun defaultPhase(type: PhaseType) = when (type) {
-            PhaseType.REST -> PhaseDraft(name = "Pause", minutes = "1", seconds = "00", type = type)
-            PhaseType.WORK, PhaseType.PREP -> PhaseDraft(name = "Runde", minutes = "3", seconds = "00", type = type)
+            PhaseType.REST -> PhaseDraft(name = "", minutes = "1", seconds = "00", type = type)
+            PhaseType.WORK, PhaseType.PREP -> PhaseDraft(name = "", minutes = "3", seconds = "00", type = type)
         }
     }
 }
 
 /** Reasons a draft cannot be saved; shown as a message instead of failing. */
-enum class EditorError { NAME_EMPTY, NO_PHASES, PHASE_NAME_EMPTY, DURATION_INVALID, TOO_LONG }
+enum class EditorError { NAME_EMPTY, NO_PHASES, DURATION_INVALID, TOO_LONG }

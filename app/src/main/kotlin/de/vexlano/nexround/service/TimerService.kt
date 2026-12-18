@@ -311,7 +311,7 @@ class TimerService : Service() {
 
     private fun notificationText(state: TimerState): String = when (state) {
         is TimerState.Countdown -> getString(R.string.timer_countdown, state.remainingSeconds)
-        is TimerState.Running -> "${state.currentPhase.name} · ${state.remainingMs / 1000}s"
+        is TimerState.Running -> listOfNotNull(state.currentPhase.label, "${state.remainingMs / 1000}s").joinToString(" · ")
         is TimerState.Paused -> getString(R.string.timer_paused)
         TimerState.Finished -> getString(R.string.timer_finished)
         TimerState.Idle -> getString(R.string.timer_preparing)

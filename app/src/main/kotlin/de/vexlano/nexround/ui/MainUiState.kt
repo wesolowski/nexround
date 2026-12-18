@@ -22,15 +22,20 @@ data class MainUiState(
 
     companion object {
 
-        /** Shows the timer of the active workout, else of [selected], else the list. */
-        fun resolve(workouts: List<Workout>, selected: Workout?, timerState: TimerState): MainUiState {
+        /**
+         * Shows the timer of the active workout, else of [selected], else the list.
+         * The round counter is hidden unless [showRounds].
+         */
+        fun resolve(workouts: List<Workout>, selected: Workout?, timerState: TimerState, showRounds: Boolean = true): MainUiState {
             val shown = TimerDisplay.activeWorkout(timerState) ?: selected
             return MainUiState(
                 workouts = workouts.map { WorkoutListItem(it, summaryOf(it)) },
-                timer = shown?.let { TimerDisplay.of(it, timerState) },
+                timer = shown?.let { TimerDisplay.of(it, timerState, showRounds) },
             )
         }
 
-        private fun summaryOf(workout: Workout): String = workout.phases.joinToString(" · ") { "${it.name} ${TimerDisplay.formatTime(it.durationMs)}" }
+        private fun summaryOf(workout: Workout): String = workout.phases.joinToString(" · ") { phase ->
+            listOfNotNull(phase.label, TimerDisplay.formatTime(phase.durationMs)).joinToString(" ")
+        }
     }
 }

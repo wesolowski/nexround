@@ -46,6 +46,23 @@ class MainUiStateTest {
     }
 
     @Test
+    fun `summary of unnamed phases shows only their durations`() {
+        val unnamed = boxing.copy(phases = boxing.phases.map { it.copy(name = "") })
+
+        val state = MainUiState.resolve(listOf(unnamed), selected = null, timerState = TimerState.Idle)
+
+        assertEquals("3:00 · 1:00", state.workouts[0].summary)
+    }
+
+    @Test
+    fun `round counter setting reaches the timer display`() {
+        val running = TimerState.Running(boxing, 2, 0, 100_000)
+
+        assertNull(MainUiState.resolve(workouts, selected = null, timerState = running, showRounds = false).timer?.round)
+        assertEquals(2, MainUiState.resolve(workouts, selected = null, timerState = running, showRounds = true).timer?.round)
+    }
+
+    @Test
     fun `shows the timer of the selected workout`() {
         val state = MainUiState.resolve(workouts, selected = hiit, timerState = TimerState.Idle)
 

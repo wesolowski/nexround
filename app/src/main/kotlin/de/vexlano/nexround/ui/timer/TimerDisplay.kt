@@ -7,7 +7,7 @@ enum class TimerStatus { IDLE, COUNTDOWN, RUNNING, PAUSED, FINISHED }
 
 /**
  * Everything the timer screen renders, derived from a [TimerState] by [of].
- * Colors are opaque ARGB values; [backgroundArgb] is `null` when the theme background applies.
+ * [phaseName] and [nextPhaseName] are only set for phases the user named; [round] is `null` when hidden.
  */
 data class TimerDisplay(
     val workoutName: String,
@@ -18,7 +18,6 @@ data class TimerDisplay(
     val totalRounds: Int?,
     val nextPhaseName: String?,
     val countdownSeconds: Int?,
-    val backgroundArgb: Long?,
 ) {
     val canStart: Boolean get() = status == TimerStatus.IDLE || status == TimerStatus.FINISHED
     val canPause: Boolean get() = status == TimerStatus.RUNNING
@@ -32,19 +31,18 @@ data class TimerDisplay(
 
         /**
          * Maps [state] to a display model. [selected] is shown while idle or finished;
-         * an active [state] always shows its own workout.
+         * an active [state] always shows its own workout. The round counter is hidden unless [showRounds].
          */
-        fun of(selected: Workout, state: TimerState): TimerDisplay = when (state) {
+        fun of(selected: Workout, state: TimerState, showRounds: Boolean = true): TimerDisplay = when (state) {
             TimerState.Idle -> TimerDisplay(
                 workoutName = selected.name,
                 status = TimerStatus.IDLE,
-                phaseName = selected.phases[0].name,
+                phaseName = selected.phases[0].label,
                 timeText = formatTime(selected.phases[0].durationMs),
                 round = null,
                 totalRounds = selected.rounds,
                 nextPhaseName = null,
                 countdownSeconds = null,
-                backgroundArgb = null,
             )
 
             is TimerState.Countdown -> TimerDisplay(
@@ -54,14 +52,13 @@ data class TimerDisplay(
                 timeText = formatTime(state.workout.phases[0].durationMs),
                 round = null,
                 totalRounds = state.workout.rounds,
-                nextPhaseName = state.workout.phases[0].name,
+                nextPhaseName = state.workout.phases[0].label,
                 countdownSeconds = state.remainingSeconds.toInt(),
-                backgroundArgb = argbOf(state.workout.phases[0].colorHex),
             )
 
-            is TimerState.Running -> running(state, TimerStatus.RUNNING, argbOf(state.currentPhase.colorHex))
+            is TimerState.Running -> running(state, TimerStatus.RUNNING, showRounds)
 
-            is TimerState.Paused -> running(state.snapshot, TimerStatus.PAUSED, null)
+            is TimerState.Paused -> running(state.snapshot, TimerStatus.PAUSED, showRounds)
 
             TimerState.Finished -> TimerDisplay(
                 workoutName = selected.name,
@@ -72,7 +69,6 @@ data class TimerDisplay(
                 totalRounds = selected.rounds,
                 nextPhaseName = null,
                 countdownSeconds = null,
-                backgroundArgb = null,
             )
         }
 
@@ -90,19 +86,15 @@ data class TimerDisplay(
             return "${totalSeconds / 60}:${(totalSeconds % 60).toString().padStart(2, '0')}"
         }
 
-        /** Converts a `#RRGGBB` color to an opaque ARGB value. */
-        fun argbOf(colorHex: String): Long = 0xFF000000 or colorHex.substring(1).toLong(16)
-
-        private fun running(state: TimerState.Running, status: TimerStatus, backgroundArgb: Long?) = TimerDisplay(
+        private fun running(state: TimerState.Running, status: TimerStatus, showRounds: Boolean) = TimerDisplay(
             workoutName = state.workout.name,
             status = status,
-            phaseName = state.currentPhase.name,
+            phaseName = state.currentPhase.label,
             timeText = formatTime(state.remainingMs),
-            round = state.currentRound,
+            round = state.currentRound.takeIf { showRounds },
             totalRounds = state.workout.rounds,
-            nextPhaseName = state.nextPhase?.name,
+            nextPhaseName = state.nextPhase?.label,
             countdownSeconds = null,
-            backgroundArgb = backgroundArgb,
         )
     }
 }

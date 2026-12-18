@@ -10,6 +10,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class SettingsRepositoryTest {
 
@@ -48,5 +50,21 @@ class SettingsRepositoryTest {
         dataStore.edit { it[intPreferencesKey("countdown_seconds")] = 99 }
 
         assertEquals(5, repository.countdownSeconds.first())
+    }
+
+    @Test
+    fun `round counter is shown by default`() = runBlocking {
+        assertTrue(repository.showRounds.first())
+    }
+
+    @Test
+    fun `round counter switch is stored and survives a new repository instance`() = runBlocking {
+        repository.setShowRounds(false)
+
+        assertFalse(SettingsRepository(dataStore).showRounds.first())
+
+        repository.setShowRounds(true)
+
+        assertTrue(repository.showRounds.first())
     }
 }

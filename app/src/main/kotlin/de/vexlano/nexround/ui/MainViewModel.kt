@@ -55,7 +55,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .flatMapLatest { it?.state ?: flowOf(TimerState.Idle) }
         .onEach { state -> TimerDisplay.activeWorkout(state)?.let { selected.value = it } }
 
-    val uiState: StateFlow<MainUiState> = combine(workoutRepository.workouts, selected, timerState, MainUiState::resolve)
+    val uiState: StateFlow<MainUiState> = combine(workoutRepository.workouts, selected, timerState, settingsRepository.showRounds, MainUiState::resolve)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MainUiState(emptyList(), null))
 
     init {

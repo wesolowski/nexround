@@ -18,7 +18,12 @@ import de.vexlano.nexround.ui.settings.SettingsScreen
 import de.vexlano.nexround.ui.settings.SettingsUiState
 import de.vexlano.nexround.ui.timer.TimerScreen
 
-private val colors = darkColorScheme(primary = Color.White, onPrimary = Color.Black)
+private val colors = darkColorScheme(
+    primary = Color.White,
+    onPrimary = Color.Black,
+    surfaceVariant = Color(0xFF424242),
+    onSurfaceVariant = Color.White,
+)
 
 /**
  * Root composable: the timer when [MainUiState.timer] is set, else the editor when [editorState]
@@ -42,6 +47,7 @@ fun NexRoundApp(
     onDelete: (Workout) -> Unit,
     onOpenSettings: () -> Unit,
     onCountdown: (Int) -> Unit,
+    onShowRounds: (Boolean) -> Unit,
     onCloseSettings: () -> Unit,
 ) {
     MaterialTheme(colorScheme = colors) {
@@ -58,7 +64,7 @@ fun NexRoundApp(
 
                 settings != null -> {
                     BackHandler(onBack = onCloseSettings)
-                    SettingsScreen(settings, onCountdown, onCloseSettings, Modifier.safeDrawingPadding())
+                    SettingsScreen(settings, onCountdown, onShowRounds, onCloseSettings, Modifier.safeDrawingPadding())
                 }
 
                 else -> WorkoutListScreen(
