@@ -31,6 +31,24 @@ class TimerController(
 
     private var lastTickMs: Long = 0L
 
+    /** Time-source reading the current [state] refers to; persisted together with it. */
+    val anchorMs: Long get() = lastTickMs
+
+    /**
+     * Rebuilds an active timer from [saved], the state at time-source reading [savedAnchorMs].
+     * A counting-down or running timer is advanced by the time elapsed since then; a paused
+     * timer stays paused. Only applies while idle; returns `true` when the state was restored.
+     */
+    fun restore(saved: TimerState, savedAnchorMs: Long): Boolean {
+        if (_state.value !is TimerState.Idle) return false
+        if (saved is TimerState.Idle || saved is TimerState.Finished) return false
+        val now = timeSource.nowMs()
+        val elapsed = (now - savedAnchorMs).coerceAtLeast(0)
+        lastTickMs = now
+        _state.value = if (saved is Running || saved is Countdown) engine.reduce(saved, Tick(elapsed)) else saved
+        return true
+    }
+
     /**
      * Starts [workout] when idle or finished and returns `true`. While a workout is
      * counting down, running or paused the state is left unchanged and `false` is returned.

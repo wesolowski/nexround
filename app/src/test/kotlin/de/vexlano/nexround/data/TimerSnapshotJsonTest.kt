@@ -1,0 +1,59 @@
+package de.vexlano.nexround.data
+
+import de.vexlano.nexround.domain.Phase
+import de.vexlano.nexround.domain.PhaseType
+import de.vexlano.nexround.domain.TimerState
+import de.vexlano.nexround.domain.Workout
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class TimerSnapshotJsonTest {
+
+    private val workout = Workout(
+        name = "Boxen",
+        phases = listOf(
+            Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK, colorHex = "#FF0000"),
+            Phase(name = "Pause", durationMs = 60_000, type = PhaseType.REST, colorHex = "#00FF00"),
+        ),
+        rounds = null,
+    )
+
+    private val running = TimerState.Running(workout, currentRound = 4, currentPhaseIndex = 1, remainingMs = 12_345)
+
+    @Test
+    fun `running snapshot round-trips`() {
+        val snapshot = TimerSnapshot(running, anchorMs = 987_654, bootCount = 7)
+
+        assertEquals(snapshot, TimerSnapshotJson.decode(TimerSnapshotJson.encode(snapshot)))
+    }
+
+    @Test
+    fun `paused snapshot round-trips and stays paused`() {
+        val snapshot = TimerSnapshot(TimerState.Paused(running), anchorMs = 1, bootCount = 2)
+
+        assertEquals(snapshot, TimerSnapshotJson.decode(TimerSnapshotJson.encode(snapshot)))
+    }
+
+    @Test
+    fun `countdown snapshot round-trips`() {
+        val snapshot = TimerSnapshot(TimerState.Countdown(workout, remainingMs = 4_000), anchorMs = 5, bootCount = 3)
+
+        assertEquals(snapshot, TimerSnapshotJson.decode(TimerSnapshotJson.encode(snapshot)))
+    }
+
+    @Test
+    fun `missing data decodes to null`() {
+        assertNull(TimerSnapshotJson.decode(null))
+        assertNull(TimerSnapshotJson.decode(""))
+    }
+
+    @Test
+    fun `malformed or invalid data decodes to null`() {
+        val valid = TimerSnapshotJson.encode(TimerSnapshot(running, anchorMs = 1, bootCount = 1))
+
+        assertNull(TimerSnapshotJson.decode("not json"))
+        assertNull(TimerSnapshotJson.decode(valid.replace("\"running\"", "\"unknown\"")))
+        assertNull(TimerSnapshotJson.decode(valid.replace("\"currentPhaseIndex\":1", "\"currentPhaseIndex\":9")))
+    }
+}
