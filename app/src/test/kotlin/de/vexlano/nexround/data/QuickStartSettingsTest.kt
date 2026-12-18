@@ -57,12 +57,13 @@ class QuickStartSettingsTest {
     }
 
     @Test
-    fun `phases change in steps of fifteen seconds`() {
-        val settings = QuickStartSettings(phaseSeconds = listOf(180, 60))
+    fun `phases change in steps of five seconds`() {
+        val settings = QuickStartSettings(phaseSeconds = listOf(30, 60))
 
-        assertEquals(listOf(195, 60), settings.stepPhase(0, 1).phaseSeconds)
-        assertEquals(listOf(150, 60), settings.stepPhase(0, -2).phaseSeconds)
-        assertEquals(listOf(180, 45), settings.stepPhase(1, -1).phaseSeconds)
+        assertEquals(listOf(35, 60), settings.stepPhase(0, 1).phaseSeconds)
+        assertEquals(listOf(25, 60), settings.stepPhase(0, -1).phaseSeconds)
+        assertEquals(listOf(20, 60), settings.stepPhase(0, -2).phaseSeconds)
+        assertEquals(listOf(30, 65), settings.stepPhase(1, 1).phaseSeconds)
     }
 
     @Test

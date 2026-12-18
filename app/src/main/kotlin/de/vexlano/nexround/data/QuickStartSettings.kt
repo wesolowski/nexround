@@ -69,7 +69,7 @@ data class QuickStartSettings(
 
     companion object {
         const val WORKOUT_ID = "quick-start"
-        const val STEP_SECONDS = 15
+        const val STEP_SECONDS = 5
         const val NEW_PHASE_SECONDS = 30
         const val MAX_PHASES = 10
         const val DEFAULT_WORK_SECONDS = 180
