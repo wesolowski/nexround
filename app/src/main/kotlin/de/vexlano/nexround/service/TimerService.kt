@@ -1,5 +1,6 @@
 package de.vexlano.nexround.service
 
+import android.app.ActivityManager
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
@@ -108,19 +109,23 @@ class TimerService : Service() {
 
     /**
      * Rebuilds a timer persisted before the previous process ended. A snapshot from an
-     * earlier boot is discarded. Sound cues compare against the persisted state, so a
-     * restore within the same phase stays silent. The service enters the foreground before
-     * the timer is rebuilt, so a refused promotion leaves no sound, wake lock or notification
-     * behind. Without anything to continue, a service restarted by the system stops itself again.
+     * earlier boot, or one left behind by a force stop of the user, is discarded. Sound cues
+     * compare against the persisted state, so a restore within the same phase stays silent.
+     * The service enters the foreground before the timer is rebuilt, so a refused promotion
+     * leaves no sound, wake lock or notification behind. Without anything to continue, a
+     * service restarted by the system stops itself again.
      */
     private suspend fun restore() {
         val snapshot = snapshotRepository.load()
-        val restorable = snapshot != null && snapshot.isRestorable(bootCount(), SystemClock.elapsedRealtime())
+        val previousExit = previousExit()
+        val restorable = snapshot != null &&
+            snapshot.isRestorable(bootCount(), SystemClock.elapsedRealtime()) &&
+            RestorePolicy.shouldRestore(previousExit)
         if (snapshot != null && restorable && controller.state.value is TimerState.Idle) {
             if (!enterForeground(snapshot.state)) return
             previousState = snapshot.state
             controller.restore(snapshot.state, snapshot.anchorMs)
-        } else if (snapshot != null && !restorable) {
+        } else if (snapshot != null && !restorable && controller.state.value is TimerState.Idle) {
             snapshotRepository.clear()
         }
         when (controller.state.value) {
@@ -135,6 +140,22 @@ class TimerService : Service() {
 
             TimerState.Idle -> if (isStarted) finishAndStop()
         }
+    }
+
+    /**
+     * How the previous process ended. Only the first restore in a process can face a snapshot
+     * written by the previous one, so later restores in the same process report
+     * [PreviousExit.UNKNOWN]. Exit reasons are available from API 30.
+     */
+    private fun previousExit(): PreviousExit {
+        if (previousExitConsumed) return PreviousExit.UNKNOWN
+        previousExitConsumed = true
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return PreviousExit.UNKNOWN
+        val reason = getSystemService(ActivityManager::class.java)
+            .getHistoricalProcessExitReasons(packageName, 0, 1)
+            .firstOrNull()
+            ?.reason
+        return PreviousExit.of(reason)
     }
 
     private fun enterForeground(state: TimerState = controller.state.value): Boolean {
@@ -323,5 +344,6 @@ class TimerService : Service() {
         private const val WAKE_LOCK_TAG = "NexRound:timer"
         private const val WAKE_LOCK_TIMEOUT_MS = 4 * 60 * 60 * 1000L
         private const val UNKNOWN_BOOT_COUNT = -1
+        private var previousExitConsumed = false
     }
 }
