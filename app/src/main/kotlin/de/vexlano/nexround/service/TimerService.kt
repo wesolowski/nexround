@@ -14,12 +14,11 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.annotation.MainThread
 import androidx.core.content.ContextCompat
+import de.vexlano.nexround.appContainer
 import de.vexlano.nexround.audio.CuePlayer
 import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.data.TimerSnapshot
 import de.vexlano.nexround.data.TimerSnapshotRepository
-import de.vexlano.nexround.data.appDataStore
-import de.vexlano.nexround.data.timerSnapshotDataStore
 import de.vexlano.nexround.domain.SoundCueDetector
 import de.vexlano.nexround.domain.TimerState
 import de.vexlano.nexround.domain.Workout
@@ -51,22 +50,24 @@ import kotlinx.coroutines.launch
  * after the system ends the process, the restarted service rebuilds the timer from the
  * persisted state and the time elapsed since.
  */
-class TimerService : Service() {
+class TimerService :
+    Service(),
+    TimerControls {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val clock = TimeSource { SystemClock.elapsedRealtime() }
     private val controller = TimerController(clock)
     private var tickJob: Job? = null
     private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val snapshotRepository by lazy { TimerSnapshotRepository(timerSnapshotDataStore) }
-    private val settingsRepository by lazy { SettingsRepository(appDataStore) }
+    private val snapshotRepository by lazy { appContainer.timerSnapshotRepository }
+    private val settingsRepository by lazy { appContainer.settingsRepository }
     private var countdownBeforeEachPhase = SettingsRepository.DEFAULT_COUNTDOWN_BEFORE_EACH_PHASE
     private lateinit var notifications: TimerNotifications
     private lateinit var session: TimerSession
     private lateinit var cuePlayer: CuePlayer
     private lateinit var wakeLock: PowerManager.WakeLock
 
-    val state: StateFlow<TimerState> get() = controller.state
+    override val state: StateFlow<TimerState> get() = controller.state
 
     inner class LocalBinder : Binder() {
         val service: TimerService get() = this@TimerService
@@ -171,16 +172,16 @@ class TimerService : Service() {
     }
 
     @MainThread
-    fun start(workout: Workout, leadInMs: Long = 0) = session.start(workout, leadInMs)
+    override fun start(workout: Workout, leadInMs: Long) = session.start(workout, leadInMs)
 
     @MainThread
-    fun pause() = session.pause()
+    override fun pause() = session.pause()
 
     @MainThread
-    fun resume() = session.resume()
+    override fun resume() = session.resume()
 
     @MainThread
-    fun reset() = session.reset()
+    override fun reset() = session.reset()
 
     private fun bootCount(): Int = Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, UNKNOWN_BOOT_COUNT)
 

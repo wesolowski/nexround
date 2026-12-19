@@ -1,15 +1,16 @@
 package de.vexlano.nexround.ui.settings
 
-import android.app.Application
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
-import de.vexlano.nexround.audio.CuePlayer
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import de.vexlano.nexround.appContainer
+import de.vexlano.nexround.audio.CuePreview
+import de.vexlano.nexround.audio.PlayerCuePreview
 import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.data.TimerTextSize
-import de.vexlano.nexround.data.appDataStore
-import de.vexlano.nexround.domain.SoundCue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -37,13 +38,15 @@ data class SettingsUiState(
     }
 }
 
-/** Settings screen state; [state] is `null` while the screen is closed. */
-class SettingsViewModel(application: Application) : AndroidViewModel(application) {
+/** Settings screen state; [state] is `null` while the screen is closed. The app language is kept by [languages], the volume preview plays through [cuePreview]. */
+class SettingsViewModel(
+    private val settingsRepository: SettingsRepository,
+    private val languages: LanguageSetting,
+    private val cuePreview: CuePreview,
+) : ViewModel() {
 
-    private val settingsRepository = SettingsRepository(application.appDataStore)
     private val open = MutableStateFlow(false)
-    private val language = MutableStateFlow(currentLanguage())
-    private var previewPlayer: CuePlayer? = null
+    private val language = MutableStateFlow(languages.current())
 
     val state: StateFlow<SettingsUiState?> = combine(
         open,
@@ -57,7 +60,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     /** Opens the screen with the language the system currently holds, which may have changed in the phone's per-app settings meanwhile. */
     fun open() {
-        language.value = currentLanguage()
+        language.value = languages.current()
         open.value = true
     }
 
@@ -88,25 +91,28 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     /** Stores the countdown cue volume in percent and plays the countdown cue once at that volume as a preview. */
     fun setCountdownCueVolumePercent(percent: Int) {
         viewModelScope.launch { settingsRepository.setCountdownCueVolumePercent(percent) }
-        val player = previewPlayer ?: CuePlayer(getApplication()).also { previewPlayer = it }
-        player.countdownVolumePercent = percent
-        player.play(SoundCue.StartCountdown)
+        cuePreview.play(percent)
     }
 
     /** Switches the app to [choice] at once; the system keeps it across restarts, [AppLanguage.SYSTEM] follows the phone again. */
     fun setLanguage(choice: AppLanguage) {
         language.value = choice
-        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(choice.tag))
+        languages.apply(choice)
     }
-
-    private fun currentLanguage(): AppLanguage = AppLanguage.fromTags(AppCompatDelegate.getApplicationLocales().toLanguageTags())
 
     override fun onCleared() {
-        previewPlayer?.release()
-        previewPlayer = null
+        cuePreview.release()
     }
 
-    private companion object {
-        const val STOP_TIMEOUT_MS = 5_000L
+    companion object {
+        private const val STOP_TIMEOUT_MS = 5_000L
+
+        /** Creates the view model with the app's settings, the system app language and a cue player for the preview. */
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = checkNotNull(this[APPLICATION_KEY])
+                SettingsViewModel(application.appContainer.settingsRepository, AppCompatLanguageSetting, PlayerCuePreview(application))
+            }
+        }
     }
 }
