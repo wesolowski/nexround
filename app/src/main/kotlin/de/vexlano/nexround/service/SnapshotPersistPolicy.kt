@@ -25,7 +25,7 @@ object SnapshotPersistPolicy {
         return when (previous) {
             is TimerState.Countdown -> true
             is TimerState.Running -> !previous.isSamePhaseAs(current)
-            is TimerState.Paused, TimerState.Idle, TimerState.Finished -> false
+            is TimerState.Paused, TimerState.Idle -> false
         }
     }
 }

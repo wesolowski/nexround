@@ -6,7 +6,6 @@ import de.vexlano.nexround.domain.TimerEvent.Resume
 import de.vexlano.nexround.domain.TimerEvent.Start
 import de.vexlano.nexround.domain.TimerEvent.Tick
 import de.vexlano.nexround.domain.TimerState.Countdown
-import de.vexlano.nexround.domain.TimerState.Finished
 import de.vexlano.nexround.domain.TimerState.Idle
 import de.vexlano.nexround.domain.TimerState.Paused
 import de.vexlano.nexround.domain.TimerState.Running
@@ -27,7 +26,6 @@ class TimerEngineTest {
             phase("Work", 5_000, PhaseType.WORK),
             phase("Rest", 5_000, PhaseType.REST),
         ),
-        rounds = 3,
     )
 
     private val rafalsWorkout = Workout(
@@ -38,7 +36,6 @@ class TimerEngineTest {
             phase("Hampelmaenner", 60_000, PhaseType.WORK),
             phase("Pause", 30_000, PhaseType.REST),
         ),
-        rounds = 5,
     )
 
     @Test
@@ -85,21 +82,23 @@ class TimerEngineTest {
     }
 
     @Test
-    fun `Last phase last round consumed equals Finished`() {
+    fun `Last phase consumed starts the next round instead of finishing`() {
         var state: TimerState = engine.reduce(Idle, Start(tabataExtreme))
-        val totalMs = tabataExtreme.totalDurationMs!!
-        state = engine.reduce(state, Tick(totalMs))
-        assertEquals(Finished, state)
+        state = engine.reduce(state, Tick(3 * tabataExtreme.roundDurationMs))
+        val running = state as Running
+        assertEquals(4, running.currentRound)
+        assertEquals(0, running.currentPhaseIndex)
+        assertEquals(5_000L, running.remainingMs)
     }
 
     @Test
     fun `Tabata extreme runs full cycle via 100ms ticks without drift`() {
         var state: TimerState = engine.reduce(Idle, Start(tabataExtreme))
-        val tickCount = (tabataExtreme.totalDurationMs!! / 100).toInt()
+        val tickCount = (3 * tabataExtreme.roundDurationMs / 100).toInt()
         repeat(tickCount) {
             state = engine.reduce(state, Tick(100))
         }
-        assertEquals(Finished, state)
+        assertEquals(Running(tabataExtreme, currentRound = 4, currentPhaseIndex = 0, remainingMs = 5_000), state)
     }
 
     @Test
@@ -147,31 +146,16 @@ class TimerEngineTest {
     }
 
     @Test
-    fun `Reset from Finished returns Idle`() {
-        var state: TimerState = engine.reduce(Idle, Start(tabataExtreme))
-        state = engine.reduce(state, Tick(tabataExtreme.totalDurationMs!!))
-        assertEquals(Finished, state)
-        assertEquals(Idle, engine.reduce(state, Reset))
+    fun `Rafals Workout round duration equals expected`() {
+        val expectedMs = 180_000L + 120_000 + 60_000 + 30_000
+        assertEquals(expectedMs, rafalsWorkout.roundDurationMs)
     }
 
     @Test
-    fun `Rafals Workout total duration equals expected`() {
-        val expectedMs = (180_000L + 120_000 + 60_000 + 30_000) * 5
-        assertEquals(expectedMs, rafalsWorkout.totalDurationMs)
-    }
-
-    @Test
-    fun `Rafals Workout completes after total duration ticks`() {
+    fun `Rafals Workout keeps running after five rounds`() {
         var state: TimerState = engine.reduce(Idle, Start(rafalsWorkout))
-        state = engine.reduce(state, Tick(rafalsWorkout.totalDurationMs!!))
-        assertEquals(Finished, state)
-    }
-
-    @Test
-    fun `Single huge Tick exceeding total duration finishes correctly`() {
-        var state: TimerState = engine.reduce(Idle, Start(tabataExtreme))
-        state = engine.reduce(state, Tick(60_000))
-        assertEquals(Finished, state)
+        state = engine.reduce(state, Tick(5 * rafalsWorkout.roundDurationMs))
+        assertEquals(Running(rafalsWorkout, currentRound = 6, currentPhaseIndex = 0, remainingMs = 180_000), state)
     }
 
     @Test
@@ -194,16 +178,9 @@ class TimerEngineTest {
     }
 
     @Test
-    fun `Workout with zero rounds throws`() {
-        assertFailsWith<IllegalArgumentException> {
-            Workout(name = "Bad", phases = listOf(phase("X", 5_000)), rounds = 0)
-        }
-    }
-
-    @Test
     fun `Workout with empty phases throws`() {
         assertFailsWith<IllegalArgumentException> {
-            Workout(name = "Bad", phases = emptyList(), rounds = 5)
+            Workout(name = "Bad", phases = emptyList())
         }
     }
 
@@ -222,16 +199,6 @@ class TimerEngineTest {
     }
 
     @Test
-    fun `Running totalElapsedMs in middle of round 2 is correct`() {
-        var state: TimerState = engine.reduce(Idle, Start(tabataExtreme))
-        state = engine.reduce(state, Tick(10_000))
-        state = engine.reduce(state, Tick(2_500))
-        val running = state as Running
-        assertEquals(12_500L, running.totalElapsedMs)
-        assertEquals(17_500L, running.totalRemainingMs)
-    }
-
-    @Test
     fun `Running nextPhase wraps to first phase of next round`() {
         var state: TimerState = engine.reduce(Idle, Start(tabataExtreme))
         state = engine.reduce(state, Tick(10_000))
@@ -241,23 +208,12 @@ class TimerEngineTest {
         assertEquals("Rest", running.workout.phases[1].name)
     }
 
-    @Test
-    fun `Running nextPhase is null in last phase of last round`() {
-        var state: TimerState = engine.reduce(Idle, Start(tabataExtreme))
-        state = engine.reduce(state, Tick(25_000))
-        val running = state as Running
-        assertEquals(3, running.currentRound)
-        assertEquals(1, running.currentPhaseIndex)
-        assertEquals(null, running.nextPhase)
-    }
-
     private val endless = Workout(
         name = "Endless",
         phases = listOf(
             phase("Work", 5_000, PhaseType.WORK),
             phase("Rest", 5_000, PhaseType.REST),
         ),
-        rounds = null,
     )
 
     @Test
@@ -277,16 +233,7 @@ class TimerEngineTest {
         state = engine.reduce(state, Tick(6_000))
         val running = state as Running
         assertEquals(1, running.currentPhaseIndex)
-        assertEquals("Work", running.nextPhase?.name)
-    }
-
-    @Test
-    fun `Endless workout has no totalRemainingMs`() {
-        var state: TimerState = engine.reduce(Idle, Start(endless))
-        state = engine.reduce(state, Tick(12_000))
-        val running = state as Running
-        assertEquals(12_000L, running.totalElapsedMs)
-        assertEquals(null, running.totalRemainingMs)
+        assertEquals("Work", running.nextPhase.name)
     }
 
     @Test
@@ -334,13 +281,6 @@ class TimerEngineTest {
         val state = engine.reduce(countdown, Tick(12_500)) as Running
         assertEquals(1, state.currentPhaseIndex)
         assertEquals(2_500L, state.remainingMs)
-    }
-
-    @Test
-    fun `Countdown overflow beyond finite workout finishes`() {
-        val countdown = engine.reduce(Idle, Start(tabataExtreme, leadInMs = 5_000))
-        val state = engine.reduce(countdown, Tick(5_000 + tabataExtreme.totalDurationMs!!))
-        assertEquals(Finished, state)
     }
 
     @Test

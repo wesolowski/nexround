@@ -48,7 +48,7 @@ class TimerController(
     }
 
     /**
-     * Starts [workout] when idle or finished and returns `true`. While a workout is
+     * Starts [workout] when idle and returns `true`. While a workout is
      * counting down, running or paused the state is left unchanged and `false` is returned.
      */
     fun start(workout: Workout, leadInMs: Long = 0): Boolean {

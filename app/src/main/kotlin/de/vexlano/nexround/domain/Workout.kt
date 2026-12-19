@@ -3,8 +3,7 @@ package de.vexlano.nexround.domain
 import java.util.UUID
 
 /**
- * A sequence of [phases] repeated [rounds] times. A `null` [rounds] value
- * means the workout is endless and only stops when the user resets it.
+ * A sequence of [phases] repeated round after round until the user stops it.
  * A blank [name] means the workout is unnamed. [countdownSeconds] is the start
  * countdown of this workout; `null` means it follows the global default.
  * [nameKey] marks a delivered template the user has not renamed: its shown name is
@@ -14,17 +13,13 @@ data class Workout(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
     val phases: List<Phase>,
-    val rounds: Int?,
     val nameKey: String? = null,
     val countdownSeconds: Int? = null,
 ) {
     init {
         require(phases.isNotEmpty()) { "Workout must have at least one phase" }
-        require(rounds == null || rounds in 1..MAX_ROUNDS) {
-            "Rounds must be between 1 and $MAX_ROUNDS (got $rounds)"
-        }
-        require((totalDurationMs ?: singleRoundDurationMs) <= MAX_TOTAL_DURATION_MS) {
-            "Total duration must not exceed ${MAX_TOTAL_DURATION_MS / 1000 / 60} minutes"
+        require(roundDurationMs <= MAX_ROUND_DURATION_MS) {
+            "Round duration must not exceed ${MAX_ROUND_DURATION_MS / 1000 / 60} minutes"
         }
         if (countdownSeconds != null) requireValidCountdown(countdownSeconds)
     }
@@ -38,14 +33,11 @@ data class Workout(
     /** The title shown in the list and on the timer: [labelWith], or the phase times like "3:00 / 1:00" when the workout is unnamed. */
     fun titleWith(builtInName: (String) -> String?): String = labelWith(builtInName) ?: phases.joinToString(" / ") { TimeFormat.clock(it.durationMs) }
 
-    val singleRoundDurationMs: Long get() = phases.sumOf { it.durationMs }
-
-    /** Total duration of all rounds, or `null` for an endless workout. */
-    val totalDurationMs: Long? get() = rounds?.let { singleRoundDurationMs * it }
+    /** Duration of one round, i.e. of all [phases] once. */
+    val roundDurationMs: Long get() = phases.sumOf { it.durationMs }
 
     companion object {
-        const val MAX_ROUNDS = 999
-        const val MAX_TOTAL_DURATION_MS = 4 * 60 * 60 * 1_000L
+        const val MAX_ROUND_DURATION_MS = 4 * 60 * 60 * 1_000L
         const val COUNTDOWN_OFF = 0
         val COUNTDOWN_RANGE = 5..30
 

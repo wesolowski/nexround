@@ -17,7 +17,6 @@ class TimerSnapshotJsonTest {
             Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK),
             Phase(name = "Pause", durationMs = 60_000, type = PhaseType.REST),
         ),
-        rounds = null,
     )
 
     private val running = TimerState.Running(workout, currentRound = 4, currentPhaseIndex = 1, remainingMs = 12_345)
@@ -67,6 +66,24 @@ class TimerSnapshotJsonTest {
             .replace("\"type\":\"REST\"", "\"type\":\"REST\",\"colorHex\":\"#43A047\"")
 
         assertTrue(stored.contains("colorHex"))
+        assertEquals(snapshot, TimerSnapshotJson.decode(stored))
+    }
+
+    @Test
+    fun `snapshot of a workout stored with a number of rounds restores as endless`() {
+        val snapshot = TimerSnapshot(running, anchorMs = 987_654, bootCount = 7)
+        val stored = TimerSnapshotJson.encode(snapshot).replace("\"phases\"", "\"rounds\":3,\"phases\"")
+
+        assertTrue(stored.contains("\"rounds\":3"))
+        assertEquals(snapshot, TimerSnapshotJson.decode(stored))
+    }
+
+    @Test
+    fun `snapshot stored with a PREP phase restores it as a work phase`() {
+        val snapshot = TimerSnapshot(running, anchorMs = 987_654, bootCount = 7)
+        val stored = TimerSnapshotJson.encode(snapshot).replace("\"type\":\"WORK\"", "\"type\":\"PREP\"")
+
+        assertTrue(stored.contains("PREP"))
         assertEquals(snapshot, TimerSnapshotJson.decode(stored))
     }
 

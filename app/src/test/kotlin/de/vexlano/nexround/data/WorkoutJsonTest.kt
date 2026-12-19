@@ -15,11 +15,10 @@ class WorkoutJsonTest {
         id = "w-1",
         name = "Mein Training",
         phases = listOf(
-            Phase(id = "p-1", name = "Aufwärmen", durationMs = 60_000, type = PhaseType.PREP),
+            Phase(id = "p-1", name = "Aufwärmen", durationMs = 60_000, type = PhaseType.WORK),
             Phase(id = "p-2", name = "Belastung", durationMs = 30_000, type = PhaseType.WORK),
             Phase(id = "p-3", name = "Pause", durationMs = 15_000, type = PhaseType.REST),
         ),
-        rounds = 8,
     )
 
     private val endless = Workout(
@@ -29,7 +28,6 @@ class WorkoutJsonTest {
             Phase(id = "p-4", name = "Runde", durationMs = 120_000, type = PhaseType.WORK),
             Phase(id = "p-5", name = "Pause", durationMs = 45_000, type = PhaseType.REST),
         ),
-        rounds = null,
     )
 
     @Test
@@ -39,12 +37,11 @@ class WorkoutJsonTest {
     }
 
     @Test
-    fun `workouts survive json round trip including phase order and endless rounds`() {
+    fun `workouts survive json round trip including phase order`() {
         val decoded = WorkoutJson.decode(WorkoutJson.encode(listOf(custom, endless)))
 
         assertEquals(listOf(custom, endless), decoded)
         assertEquals(listOf("p-1", "p-2", "p-3"), decoded[0].phases.map { it.id })
-        assertEquals(null, decoded[1].rounds)
     }
 
     @Test
@@ -150,10 +147,25 @@ class WorkoutJsonTest {
     }
 
     @Test
-    fun `dto without rounds decodes as endless`() {
-        val json = """[{"id":"w","name":"x","phases":[{"id":"p","name":"A","durationMs":5000,"type":"WORK","colorHex":"#FF0000"}]}]"""
+    fun `workout stored with a number of rounds loads as endless and is saved without it`() {
+        listOf("8", "0", "5000", "null").forEach { rounds ->
+            val json = """[{"id":"w","name":"x","phases":[{"id":"p","name":"A","durationMs":5000,"type":"WORK"}],"rounds":$rounds}]"""
 
-        assertEquals(null, WorkoutJson.decode(json).single().rounds)
+            val workout = WorkoutJson.decode(json).single()
+
+            assertEquals("w", workout.id)
+            assertFalse(WorkoutJson.encode(listOf(workout)).contains("rounds"), "rounds $rounds")
+        }
+    }
+
+    @Test
+    fun `stored PREP phase loads as a work phase`() {
+        val json = """[{"id":"w","name":"x","phases":[{"id":"p","name":"Warm-up","durationMs":5000,"type":"PREP"},{"id":"q","name":"B","durationMs":5000,"type":"REST"}]}]"""
+
+        val workout = WorkoutJson.decode(json).single()
+
+        assertEquals(listOf(PhaseType.WORK, PhaseType.REST), workout.phases.map { it.type })
+        assertEquals("Warm-up", workout.phases[0].name)
     }
 
     @Test

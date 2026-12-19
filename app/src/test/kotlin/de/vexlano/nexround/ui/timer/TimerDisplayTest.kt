@@ -14,8 +14,8 @@ class TimerDisplayTest {
 
     private val round = Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK)
     private val rest = Phase(name = "Pause", durationMs = 60_000, type = PhaseType.REST)
-    private val boxing = Workout(name = "Boxen", phases = listOf(round, rest), rounds = null)
-    private val finite = Workout(name = "Sparring", phases = listOf(round, rest), rounds = 3)
+    private val boxing = Workout(name = "Boxen", phases = listOf(round, rest))
+    private val sparring = Workout(name = "Sparring", phases = listOf(round, rest))
 
     @Test
     fun `idle shows the selected workout ready to start with its first phase`() {
@@ -59,7 +59,6 @@ class TimerDisplayTest {
         assertEquals("Runde", display.phaseName)
         assertEquals("2:06", display.timeText)
         assertEquals(2, display.round)
-        assertNull(display.totalRounds)
         assertEquals("Pause", display.nextPhaseName)
         assertNull(display.countdownSeconds)
         assertTrue(display.canPause)
@@ -74,15 +73,6 @@ class TimerDisplayTest {
 
         assertEquals("Pause", display.phaseName)
         assertEquals("Runde", display.nextPhaseName)
-    }
-
-    @Test
-    fun `last phase of a finite workout has no next phase and shows total rounds`() {
-        val display = TimerDisplay.of(finite, TimerState.Running(finite, 3, 1, 10_000))
-
-        assertEquals(3, display.round)
-        assertEquals(3, display.totalRounds)
-        assertNull(display.nextPhaseName)
     }
 
     @Test
@@ -101,28 +91,14 @@ class TimerDisplayTest {
 
     @Test
     fun `active state shows the workout from the timer, not the selected one`() {
-        val display = TimerDisplay.of(boxing, TimerState.Running(finite, 1, 0, 10_000))
+        val display = TimerDisplay.of(boxing, TimerState.Running(sparring, 1, 0, 10_000))
 
         assertEquals("Sparring", display.workoutName)
-    }
-
-    @Test
-    fun `finished allows a new start`() {
-        val display = TimerDisplay.of(finite, TimerState.Finished)
-
-        assertEquals(TimerStatus.FINISHED, display.status)
-        assertEquals("Sparring", display.workoutName)
-        assertEquals("0:00", display.timeText)
-        assertNull(display.phaseName)
-        assertNull(display.nextPhaseName)
-        assertTrue(display.canStart)
-        assertFalse(display.canStop)
-        assertFalse(display.isActive)
     }
 
     @Test
     fun `unnamed phases show no phase text in any state`() {
-        val unnamed = Workout(name = "Boxen", phases = listOf(round.copy(name = ""), rest.copy(name = " ")), rounds = null)
+        val unnamed = Workout(name = "Boxen", phases = listOf(round.copy(name = ""), rest.copy(name = " ")))
         val running = TimerState.Running(unnamed, 1, 0, 90_000)
 
         listOf(
@@ -146,7 +122,6 @@ class TimerDisplayTest {
             TimerDisplay.of(unnamed, TimerState.Countdown(unnamed, 3_000)),
             TimerDisplay.of(unnamed, running),
             TimerDisplay.of(unnamed, TimerState.Paused(running)),
-            TimerDisplay.of(unnamed, TimerState.Finished),
         ).forEach { assertEquals("3:00 / 1:00", it.workoutName) }
     }
 
@@ -159,7 +134,7 @@ class TimerDisplayTest {
 
     @Test
     fun `named phase is shown even when its neighbour is unnamed`() {
-        val mixed = Workout(name = "Mix", phases = listOf(round.copy(name = " Sprint "), rest.copy(name = "")), rounds = null)
+        val mixed = Workout(name = "Mix", phases = listOf(round.copy(name = " Sprint "), rest.copy(name = "")))
 
         val display = TimerDisplay.of(mixed, TimerState.Running(mixed, 1, 0, 10_000))
 
@@ -169,11 +144,11 @@ class TimerDisplayTest {
 
     @Test
     fun `round counter is hidden when switched off, running and paused alike`() {
-        val running = TimerState.Running(finite, 2, 0, 10_000)
+        val running = TimerState.Running(sparring, 2, 0, 10_000)
 
-        assertNull(TimerDisplay.of(finite, running, showRounds = false).round)
-        assertNull(TimerDisplay.of(finite, TimerState.Paused(running), showRounds = false).round)
-        assertEquals(2, TimerDisplay.of(finite, running, showRounds = true).round)
+        assertNull(TimerDisplay.of(sparring, running, showRounds = false).round)
+        assertNull(TimerDisplay.of(sparring, TimerState.Paused(running), showRounds = false).round)
+        assertEquals(2, TimerDisplay.of(sparring, running, showRounds = true).round)
     }
 
     @Test
@@ -187,7 +162,6 @@ class TimerDisplayTest {
             TimerDisplay.of(template, TimerState.Countdown(template, 3_000), builtInName = builtInName),
             TimerDisplay.of(template, running, builtInName = builtInName),
             TimerDisplay.of(template, TimerState.Paused(running), builtInName = builtInName),
-            TimerDisplay.of(template, TimerState.Finished, builtInName = builtInName),
         ).forEach { assertEquals("Boxing", it.workoutName) }
     }
 

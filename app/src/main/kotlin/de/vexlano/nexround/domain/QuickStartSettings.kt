@@ -58,7 +58,6 @@ data class QuickStartSettings(
             phases = phaseSeconds.mapIndexedNotNull { index, seconds ->
                 seconds.takeIf { it > 0 }?.let { phase(index, it) }
             },
-            rounds = null,
             countdownSeconds = countdownSeconds,
         )
     }
@@ -72,7 +71,7 @@ data class QuickStartSettings(
         const val DEFAULT_REST_SECONDS = 60
         val DEFAULT_PHASE_SECONDS = listOf(DEFAULT_WORK_SECONDS, DEFAULT_REST_SECONDS)
         val PHASE_RANGE = 0..3_600
-        val MAX_TOTAL_SECONDS = (Workout.MAX_TOTAL_DURATION_MS / 1000).toInt()
+        val MAX_TOTAL_SECONDS = (Workout.MAX_ROUND_DURATION_MS / 1000).toInt()
 
         private fun phase(index: Int, seconds: Int): Phase {
             val type = if (index % 2 == 0) PhaseType.WORK else PhaseType.REST

@@ -13,7 +13,6 @@ class WakeLockPolicyTest {
     private val workout = Workout(
         name = "Boxen",
         phases = listOf(Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK)),
-        rounds = null,
     )
 
     private val running = TimerState.Running(workout, 1, 0, 10_000)
@@ -25,9 +24,8 @@ class WakeLockPolicyTest {
     }
 
     @Test
-    fun `releases the wake lock when paused, finished or idle`() {
+    fun `releases the wake lock when paused or idle`() {
         assertFalse(WakeLockPolicy.shouldHold(TimerState.Paused(running)))
-        assertFalse(WakeLockPolicy.shouldHold(TimerState.Finished))
         assertFalse(WakeLockPolicy.shouldHold(TimerState.Idle))
     }
 }

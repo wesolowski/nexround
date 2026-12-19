@@ -93,7 +93,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun back() {
         when (MainDecisions.back(service.value?.state?.value ?: TimerState.Idle)) {
             BackAction.IGNORE -> return
-            BackAction.RESET_AND_TO_LIST -> service.value?.reset()
             BackAction.TO_LIST -> Unit
         }
         selected.value = null

@@ -14,7 +14,6 @@ class ServiceStartPolicyTest {
     private val workout = Workout(
         name = "Boxen",
         phases = listOf(Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK)),
-        rounds = null,
     )
 
     private val running = TimerState.Running(workout, currentRound = 1, currentPhaseIndex = 0, remainingMs = 10_000)
@@ -22,11 +21,6 @@ class ServiceStartPolicyTest {
     @Test
     fun `start command after a restore without an active timer stops the service`() {
         assertTrue(ServiceStartPolicy.stopsOnStartCommand(restoreCompleted = true, state = TimerState.Idle))
-    }
-
-    @Test
-    fun `start command after a restore that finished the workout stops the service`() {
-        assertTrue(ServiceStartPolicy.stopsOnStartCommand(restoreCompleted = true, state = TimerState.Finished))
     }
 
     @Test
@@ -50,12 +44,6 @@ class ServiceStartPolicyTest {
     @Test
     fun `restored paused timer enters the foreground without running`() {
         assertEquals(RestoreAction.PROMOTE, ServiceStartPolicy.afterRestore(TimerState.Paused(running), isStarted = false))
-    }
-
-    @Test
-    fun `workout finished during the restore is cleared and the service stops`() {
-        assertEquals(RestoreAction.FINISH, ServiceStartPolicy.afterRestore(TimerState.Finished, isStarted = false))
-        assertEquals(RestoreAction.FINISH, ServiceStartPolicy.afterRestore(TimerState.Finished, isStarted = true))
     }
 
     @Test
