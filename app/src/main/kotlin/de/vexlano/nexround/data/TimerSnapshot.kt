@@ -8,11 +8,14 @@ import de.vexlano.nexround.domain.TimerState
  * [state] is the timer state at [anchorMs], a reading of the monotonic clock that
  * keeps counting while the process is dead. [bootCount] identifies the boot the
  * anchor belongs to, because the monotonic clock restarts with every boot.
+ * [lastInteractionMs] is the reading of the last start, pause or resume on the same
+ * clock; it keeps the auto-pause window across a restore.
  */
 data class TimerSnapshot(
     val state: TimerState,
     val anchorMs: Long,
     val bootCount: Int,
+    val lastInteractionMs: Long = anchorMs,
 ) {
     init {
         require(state.isActive) { "Only an active timer can be persisted (got $state)" }
@@ -23,6 +26,6 @@ data class TimerSnapshot(
 
     companion object {
         /** Returns a snapshot for an active [state], or `null` when there is nothing to persist. */
-        fun of(state: TimerState, anchorMs: Long, bootCount: Int): TimerSnapshot? = if (state.isActive) TimerSnapshot(state, anchorMs, bootCount) else null
+        fun of(state: TimerState, anchorMs: Long, bootCount: Int, lastInteractionMs: Long = anchorMs): TimerSnapshot? = if (state.isActive) TimerSnapshot(state, anchorMs, bootCount, lastInteractionMs) else null
     }
 }

@@ -54,8 +54,9 @@ import kotlinx.coroutines.launch
  * [Dispatchers.Main] and the bound control methods are annotated [MainThread],
  * so the loop and control calls never touch the controller concurrently.
  *
- * The active timer is persisted on every start, pause, resume, phase entry and 3-s countdown
- * mark and cleared when it ends. The service is sticky: after the system ends the process, the restarted
+ * The active timer is persisted on every start, pause, resume, auto-pause while ticking, phase entry and 3-s
+ * countdown mark and cleared when it ends. An auto-pause reached during restore is not persisted, since the next
+ * restore arrives at the same paused state. The service is sticky: after the system ends the process, the restarted
  * service rebuilds the timer from the persisted state and the time elapsed since.
  */
 class TimerService : Service() {
@@ -145,7 +146,7 @@ class TimerService : Service() {
         if (snapshot != null && restorable && controller.state.value is TimerState.Idle) {
             if (!enterForeground(snapshot.state)) return
             previousState = snapshot.state
-            controller.restore(snapshot.state, snapshot.anchorMs)
+            controller.restore(snapshot.state, snapshot.anchorMs, snapshot.lastInteractionMs)
         } else if (snapshot != null && !restorable && controller.state.value is TimerState.Idle) {
             snapshotRepository.clear()
         }
@@ -286,7 +287,7 @@ class TimerService : Service() {
      * in call order on a scope that outlives [onDestroy], so a final clear is not lost.
      */
     private fun saveSnapshot() {
-        val snapshot = TimerSnapshot.of(controller.state.value, controller.anchorMs, bootCount())
+        val snapshot = TimerSnapshot.of(controller.state.value, controller.anchorMs, bootCount(), controller.lastInteractionMs)
         persistScope.launch { if (snapshot != null) snapshotRepository.save(snapshot) else snapshotRepository.clear() }
     }
 
@@ -296,12 +297,20 @@ class TimerService : Service() {
 
     private fun bootCount(): Int = Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, UNKNOWN_BOOT_COUNT)
 
+    /**
+     * Ticks the controller until it stops counting on its own (auto-pause, see [AutoPausePolicy]);
+     * that pause is persisted and ends the loop. Wake lock and notification follow the state.
+     */
     private fun startLoop() {
         if (tickJob?.isActive == true) return
         tickJob = scope.launch {
             while (isActive) {
                 delay(TICK_INTERVAL_MS)
                 controller.tick()
+                if (!controller.state.value.isCounting) {
+                    saveSnapshot()
+                    stopLoop()
+                }
             }
         }
     }
