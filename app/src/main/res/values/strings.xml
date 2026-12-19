@@ -51,6 +51,13 @@
     <string name="settings_timer_text_size_normal">Normal</string>
     <string name="settings_timer_text_size_large">Groß</string>
     <string name="settings_timer_text_size_extra_large">Sehr groß</string>
+    <string name="settings_section_display">Anzeige</string>
+    <string name="settings_section_sounds">Töne</string>
+    <string name="settings_section_new_workouts">Neue Workouts</string>
+    <string name="settings_timer_text_size_hint">Größe der Restzeit auf dem Timer-Bildschirm</string>
+    <string name="settings_show_rounds_hint">Rundenzähler auf dem Timer-Bildschirm</string>
+    <string name="settings_countdown_before_each_phase_hint">Ton 3 Sekunden vor dem Ende jeder Phase</string>
+    <string name="settings_countdown_default_hint">Gilt für neue Workouts und den Schnellstart</string>
     <string name="quick_start_title">Schnellstart</string>
     <string name="action_load_template">Vorlage laden</string>
     <string name="action_save_as_template">Als Vorlage speichern</string>
