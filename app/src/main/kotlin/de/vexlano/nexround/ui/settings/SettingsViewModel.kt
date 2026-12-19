@@ -38,34 +38,28 @@ data class SettingsUiState(
     }
 }
 
-/** Settings screen state; [state] is `null` while the screen is closed. The app language is kept by [languages], the volume preview plays through [cuePreview]. */
+/** Settings screen state; [state] is `null` until the stored values are loaded. Whether the screen is shown is decided by the app's navigation. The app language is kept by [languages], the volume preview plays through [cuePreview]. */
 class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val languages: LanguageSetting,
     private val cuePreview: CuePreview,
 ) : ViewModel() {
 
-    private val open = MutableStateFlow(false)
     private val language = MutableStateFlow(languages.current())
 
     val state: StateFlow<SettingsUiState?> = combine(
-        open,
         settingsRepository.countdownSeconds,
         settingsRepository.showRounds,
         settingsRepository.countdownBeforeEachPhase,
-        combine(settingsRepository.timerTextSize, settingsRepository.countdownCueVolumePercent, language, ::Triple),
-    ) { isOpen, seconds, showRounds, countdownBeforeEachPhase, (timerTextSize, cueVolume, appLanguage) ->
-        if (isOpen) SettingsUiState(seconds, showRounds, countdownBeforeEachPhase, timerTextSize, cueVolume, appLanguage) else null
+        settingsRepository.timerTextSize,
+        combine(settingsRepository.countdownCueVolumePercent, language, ::Pair),
+    ) { seconds, showRounds, countdownBeforeEachPhase, timerTextSize, (cueVolume, appLanguage) ->
+        SettingsUiState(seconds, showRounds, countdownBeforeEachPhase, timerTextSize, cueVolume, appLanguage)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
-    /** Opens the screen with the language the system currently holds, which may have changed in the phone's per-app settings meanwhile. */
+    /** Reads the language the system currently holds when the screen opens, which may have changed in the phone's per-app settings meanwhile. */
     fun open() {
         language.value = languages.current()
-        open.value = true
-    }
-
-    fun close() {
-        open.value = false
     }
 
     /** Stores [seconds]; the next start uses it. */

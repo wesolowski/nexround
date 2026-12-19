@@ -36,11 +36,13 @@ import de.vexlano.nexround.domain.PhaseType
 import de.vexlano.nexround.ui.BackButton
 import de.vexlano.nexround.ui.CountdownPicker
 
-/** Editor for a workout's optional name, start countdown and phases. Renders [state] and forwards every input to [editor]. */
+/** Editor for a workout's optional name, start countdown and phases. Renders [state] and forwards every input to [editor]; the back arrow calls [onClose], the save button [onSave]. */
 @Composable
 fun EditorScreen(
     state: EditorState,
     editor: WorkoutEditor,
+    onClose: () -> Unit,
+    onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val draft = state.draft
@@ -51,13 +53,13 @@ fun EditorScreen(
     ) {
         item {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                BackButton(onBack = editor::close)
+                BackButton(onBack = onClose)
                 Text(
                     text = stringResource(R.string.editor_title),
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.weight(1f),
                 )
-                Button(onClick = editor::save) { Text(text = stringResource(R.string.action_save)) }
+                Button(onClick = onSave) { Text(text = stringResource(R.string.action_save)) }
             }
         }
         state.error?.let { error ->

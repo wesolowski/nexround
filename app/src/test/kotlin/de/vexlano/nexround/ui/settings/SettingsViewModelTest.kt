@@ -19,7 +19,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SettingsViewModelTest {
@@ -40,14 +39,6 @@ class SettingsViewModelTest {
     private fun TestScope.observed(): SettingsViewModel = SettingsViewModel(repository, languages, preview).also { vm -> backgroundScope.launch { vm.state.collect {} } }
 
     @Test
-    fun `the closed screen has no state`() = runTest(main.dispatcher) {
-        val viewModel = observed()
-        advanceUntilIdle()
-
-        assertNull(viewModel.state.value)
-    }
-
-    @Test
     fun `opening shows the stored values`() = runTest(main.dispatcher) {
         repository.setCountdownSeconds(10)
         repository.setShowRounds(false)
@@ -59,18 +50,6 @@ class SettingsViewModelTest {
         val state = viewModel.state.value
         assertEquals(10, state?.countdownSeconds)
         assertEquals(false, state?.showRounds)
-    }
-
-    @Test
-    fun `closing hides the screen`() = runTest(main.dispatcher) {
-        val viewModel = observed()
-        viewModel.open()
-        advanceUntilIdle()
-
-        viewModel.close()
-        advanceUntilIdle()
-
-        assertNull(viewModel.state.value)
     }
 
     @Test

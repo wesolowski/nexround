@@ -99,18 +99,16 @@ class MainUiStateTest {
 
         assertEquals("HIIT", state.timer?.workoutName)
         assertEquals(TimerStatus.IDLE, state.timer?.status)
-        assertTrue(state.handlesBack)
     }
 
     @Test
-    fun `an active timer wins over the selection and keeps back inside the app`() {
+    fun `an active timer wins over the selection`() {
         val running = TimerState.Running(boxing, 1, 0, 100_000)
 
         val state = MainUiState.resolve(workouts, selected = null, timerState = running)
 
         assertEquals("Boxen", state.timer?.workoutName)
         assertEquals(TimerStatus.RUNNING, state.timer?.status)
-        assertTrue(state.handlesBack)
     }
 
     @Test
@@ -130,8 +128,20 @@ class MainUiStateTest {
     }
 
     @Test
-    fun `template list is shown only on request`() {
-        assertFalse(MainUiState.resolve(workouts, selected = null, timerState = TimerState.Idle).showTemplates)
-        assertTrue(MainUiState.resolve(workouts, selected = null, timerState = TimerState.Idle, showTemplates = true).showTemplates)
+    fun `shows the quick start and leaves back to the system by default`() {
+        val state = MainUiState.resolve(workouts, selected = null, timerState = TimerState.Idle)
+
+        assertEquals(Screen.QuickStart, state.screen)
+        assertFalse(state.handlesBack)
+    }
+
+    @Test
+    fun `shows the current screen of the navigation and keeps back inside the app above the quick start`() {
+        val navigation = Navigation().open(Screen.Templates).open(Screen.Timer)
+
+        val state = MainUiState.resolve(workouts, selected = hiit, timerState = TimerState.Idle, navigation = navigation)
+
+        assertEquals(Screen.Timer, state.screen)
+        assertTrue(state.handlesBack)
     }
 }
