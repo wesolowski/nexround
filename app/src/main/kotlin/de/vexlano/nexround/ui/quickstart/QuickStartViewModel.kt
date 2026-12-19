@@ -3,9 +3,9 @@ package de.vexlano.nexround.ui.quickstart
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import de.vexlano.nexround.data.QuickStartSettings
 import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.data.appDataStore
+import de.vexlano.nexround.domain.QuickStartSettings
 import de.vexlano.nexround.domain.Workout
 import kotlinx.coroutines.flow.StateFlow
 

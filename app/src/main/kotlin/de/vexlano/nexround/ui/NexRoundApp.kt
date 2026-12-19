@@ -9,8 +9,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import de.vexlano.nexround.data.QuickStartSettings
 import de.vexlano.nexround.data.TimerTextSize
+import de.vexlano.nexround.domain.QuickStartSettings
 import de.vexlano.nexround.domain.Workout
 import de.vexlano.nexround.ui.editor.EditorScreen
 import de.vexlano.nexround.ui.editor.EditorState

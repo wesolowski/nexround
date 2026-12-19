@@ -11,8 +11,13 @@ import de.vexlano.nexround.domain.TimerState.Idle
 import de.vexlano.nexround.domain.TimerState.Paused
 import de.vexlano.nexround.domain.TimerState.Running
 
+/** Deterministic state machine of the timer: no clock, no threads, every change comes from a [TimerEvent]. */
 class TimerEngine {
 
+    /**
+     * Returns the state that follows [state] on [event]. A [TimerEvent.Tick] advances by its delta
+     * across as many phases and rounds as it covers; an event that does not apply to [state] leaves it unchanged.
+     */
     fun reduce(state: TimerState, event: TimerEvent): TimerState = when (state) {
         is Idle -> reduceIdle(event)
         is Countdown -> reduceCountdown(state, event)
@@ -28,7 +33,7 @@ class TimerEngine {
             firstPhase(event.workout)
         }
 
-        else -> Idle
+        is Tick, is Pause, is Resume, is Reset -> Idle
     }
 
     private fun reduceCountdown(state: Countdown, event: TimerEvent): TimerState = when (event) {
@@ -62,12 +67,12 @@ class TimerEngine {
     private fun reducePaused(state: Paused, event: TimerEvent): TimerState = when (event) {
         is Resume -> state.snapshot
         is Reset -> Idle
-        else -> state
+        is Start, is Tick, is Pause -> state
     }
 
     private fun reduceFinished(event: TimerEvent): TimerState = when (event) {
         is Reset -> Idle
-        else -> Finished
+        is Start, is Tick, is Pause, is Resume -> Finished
     }
 
     private tailrec fun applyTick(state: Running, deltaMs: Long): TimerState {

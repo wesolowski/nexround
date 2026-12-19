@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import de.vexlano.nexround.domain.QuickStartSettings
 import de.vexlano.nexround.domain.Workout
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -19,13 +20,11 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     private val preferences: Flow<Preferences> = dataStore.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
 
-    /** Default start countdown in seconds for new workouts and the quick start: [COUNTDOWN_OFF] or a value in [COUNTDOWN_RANGE]. */
+    /** Default start countdown in seconds for new workouts and the quick start; [Workout.DEFAULT_COUNTDOWN_SECONDS] until the user picks a valid one. */
     val countdownSeconds: Flow<Int> = preferences.map { prefs -> countdownOf(prefs) }
 
     suspend fun setCountdownSeconds(seconds: Int) {
-        require(isValidCountdown(seconds)) {
-            "Countdown must be $COUNTDOWN_OFF or within $COUNTDOWN_RANGE (got $seconds)"
-        }
+        Workout.requireValidCountdown(seconds)
         dataStore.edit { it[COUNTDOWN_KEY] = seconds }
     }
 
@@ -85,17 +84,15 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     /** Stores [seconds] as the user's own quick start countdown, even when it equals the default [countdownSeconds]. */
     suspend fun setQuickStartCountdown(seconds: Int) {
-        require(isValidCountdown(seconds)) {
-            "Countdown must be $COUNTDOWN_OFF or within $COUNTDOWN_RANGE (got $seconds)"
-        }
+        Workout.requireValidCountdown(seconds)
         dataStore.edit { it[QUICK_COUNTDOWN_KEY] = seconds }
     }
 
-    private fun countdownOf(prefs: Preferences): Int = prefs[COUNTDOWN_KEY]?.takeIf { isValidCountdown(it) } ?: DEFAULT_COUNTDOWN_SECONDS
+    private fun countdownOf(prefs: Preferences): Int = prefs[COUNTDOWN_KEY]?.takeIf(Workout::isValidCountdown) ?: Workout.DEFAULT_COUNTDOWN_SECONDS
 
     private fun quickStartOf(prefs: Preferences) = QuickStartSettings(
         phaseSeconds = storedPhasesOf(prefs) ?: legacyPhasesOf(prefs),
-        countdownSeconds = prefs[QUICK_COUNTDOWN_KEY]?.takeIf { isValidCountdown(it) } ?: countdownOf(prefs),
+        countdownSeconds = prefs[QUICK_COUNTDOWN_KEY]?.takeIf(Workout::isValidCountdown) ?: countdownOf(prefs),
     )
 
     private fun storedPhasesOf(prefs: Preferences): List<Int>? {
@@ -109,16 +106,11 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     )
 
     companion object {
-        const val COUNTDOWN_OFF = Workout.COUNTDOWN_OFF
-        const val DEFAULT_COUNTDOWN_SECONDS = 5
-        val COUNTDOWN_RANGE = Workout.COUNTDOWN_RANGE
         const val DEFAULT_SHOW_ROUNDS = true
         const val DEFAULT_COUNTDOWN_BEFORE_EACH_PHASE = false
         val DEFAULT_TIMER_TEXT_SIZE = TimerTextSize.NORMAL
         val CUE_VOLUME_RANGE = 0..100
         const val DEFAULT_COUNTDOWN_CUE_VOLUME_PERCENT = 50
-
-        fun isValidCountdown(seconds: Int): Boolean = Workout.isValidCountdown(seconds)
 
         private val COUNTDOWN_KEY = intPreferencesKey("countdown_seconds")
         private val SHOW_ROUNDS_KEY = booleanPreferencesKey("show_rounds")

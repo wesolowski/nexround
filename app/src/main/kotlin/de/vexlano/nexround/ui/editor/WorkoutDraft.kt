@@ -1,6 +1,5 @@
 package de.vexlano.nexround.ui.editor
 
-import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.domain.Phase
 import de.vexlano.nexround.domain.PhaseType
 import de.vexlano.nexround.domain.Workout
@@ -25,7 +24,7 @@ data class WorkoutDraft(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
     val phases: List<PhaseDraft>,
-    val countdownSeconds: Int = SettingsRepository.DEFAULT_COUNTDOWN_SECONDS,
+    val countdownSeconds: Int = Workout.DEFAULT_COUNTDOWN_SECONDS,
     val nameKey: String? = null,
     val shownName: String = name,
 ) {
@@ -80,7 +79,7 @@ data class WorkoutDraft(
         private const val MAX_SECONDS = 59
 
         /** A new workout with a single work phase and the countdown [defaultCountdownSeconds]. */
-        fun empty(defaultCountdownSeconds: Int = SettingsRepository.DEFAULT_COUNTDOWN_SECONDS): WorkoutDraft = WorkoutDraft(
+        fun empty(defaultCountdownSeconds: Int = Workout.DEFAULT_COUNTDOWN_SECONDS): WorkoutDraft = WorkoutDraft(
             name = "",
             phases = listOf(defaultPhase(PhaseType.WORK)),
             countdownSeconds = defaultCountdownSeconds,
@@ -93,7 +92,7 @@ data class WorkoutDraft(
          */
         fun of(
             workout: Workout,
-            defaultCountdownSeconds: Int = SettingsRepository.DEFAULT_COUNTDOWN_SECONDS,
+            defaultCountdownSeconds: Int = Workout.DEFAULT_COUNTDOWN_SECONDS,
             shownName: String = workout.name,
         ): WorkoutDraft = WorkoutDraft(
             id = workout.id,
@@ -108,7 +107,7 @@ data class WorkoutDraft(
          * Draft for a new workout named [name] with the phases and countdown of [workout] under new ids.
          * A workout without its own countdown gives [defaultCountdownSeconds].
          */
-        fun copyOf(workout: Workout, name: String, defaultCountdownSeconds: Int = SettingsRepository.DEFAULT_COUNTDOWN_SECONDS): WorkoutDraft = WorkoutDraft(
+        fun copyOf(workout: Workout, name: String, defaultCountdownSeconds: Int = Workout.DEFAULT_COUNTDOWN_SECONDS): WorkoutDraft = WorkoutDraft(
             name = name,
             phases = workout.phases.map { phaseOf(it, UUID.randomUUID().toString()) },
             countdownSeconds = workout.countdownSeconds ?: defaultCountdownSeconds,

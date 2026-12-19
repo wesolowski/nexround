@@ -26,9 +26,7 @@ data class Workout(
         require((totalDurationMs ?: singleRoundDurationMs) <= MAX_TOTAL_DURATION_MS) {
             "Total duration must not exceed ${MAX_TOTAL_DURATION_MS / 1000 / 60} minutes"
         }
-        require(countdownSeconds == null || isValidCountdown(countdownSeconds)) {
-            "Countdown must be $COUNTDOWN_OFF or within $COUNTDOWN_RANGE (got $countdownSeconds)"
-        }
+        if (countdownSeconds != null) requireValidCountdown(countdownSeconds)
     }
 
     /** Trimmed [name] to show to the user, or `null` when the workout is unnamed. */
@@ -36,6 +34,9 @@ data class Workout(
 
     /** [label], or the name [builtInName] finds for the [nameKey] of an unrenamed delivered template. */
     fun labelWith(builtInName: (String) -> String?): String? = nameKey?.let(builtInName) ?: label
+
+    /** The title shown in the list and on the timer: [labelWith], or the phase times like "3:00 / 1:00" when the workout is unnamed. */
+    fun titleWith(builtInName: (String) -> String?): String = labelWith(builtInName) ?: phases.joinToString(" / ") { TimeFormat.clock(it.durationMs) }
 
     val singleRoundDurationMs: Long get() = phases.sumOf { it.durationMs }
 
@@ -48,7 +49,15 @@ data class Workout(
         const val COUNTDOWN_OFF = 0
         val COUNTDOWN_RANGE = 5..30
 
+        /** Start countdown in seconds for new workouts and the quick start until the user picks another one. */
+        const val DEFAULT_COUNTDOWN_SECONDS = 5
+
         /** A start countdown is either [COUNTDOWN_OFF] or a number of seconds in [COUNTDOWN_RANGE]. */
         fun isValidCountdown(seconds: Int): Boolean = seconds == COUNTDOWN_OFF || seconds in COUNTDOWN_RANGE
+
+        /** Fails with [IllegalArgumentException] unless [seconds] is a valid start countdown (see [isValidCountdown]). */
+        fun requireValidCountdown(seconds: Int) {
+            require(isValidCountdown(seconds)) { "Countdown must be $COUNTDOWN_OFF or within $COUNTDOWN_RANGE (got $seconds)" }
+        }
     }
 }

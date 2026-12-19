@@ -6,8 +6,5 @@ import de.vexlano.nexround.domain.TimerState
 object WakeLockPolicy {
 
     /** `true` while the timer advances on its own, i.e. during the lead-in and while running. */
-    fun shouldHold(state: TimerState): Boolean = when (state) {
-        is TimerState.Countdown, is TimerState.Running -> true
-        is TimerState.Paused, TimerState.Idle, TimerState.Finished -> false
-    }
+    fun shouldHold(state: TimerState): Boolean = state.isCounting
 }

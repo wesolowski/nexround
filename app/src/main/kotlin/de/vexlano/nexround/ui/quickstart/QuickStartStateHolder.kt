@@ -1,7 +1,7 @@
 package de.vexlano.nexround.ui.quickstart
 
-import de.vexlano.nexround.data.QuickStartSettings
 import de.vexlano.nexround.data.SettingsRepository
+import de.vexlano.nexround.domain.QuickStartSettings
 import de.vexlano.nexround.domain.Workout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow

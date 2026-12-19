@@ -27,13 +27,14 @@ object ServiceStartPolicy {
      * `true` when a start command must stop the service instead of entering the foreground:
      * the restore has completed and no timer is active, also when it finished during the restore.
      */
-    fun stopsOnStartCommand(restoreCompleted: Boolean, state: TimerState): Boolean = restoreCompleted && (state is TimerState.Idle || state is TimerState.Finished)
+    fun stopsOnStartCommand(restoreCompleted: Boolean, state: TimerState): Boolean = restoreCompleted && !state.isActive
 
     /** Action once the restore has completed with [state]; [isStarted] tells whether a start command arrived. */
-    fun afterRestore(state: TimerState, isStarted: Boolean): RestoreAction = when (state) {
-        is TimerState.Running, is TimerState.Countdown -> RestoreAction.PROMOTE_AND_RUN
-        is TimerState.Paused -> RestoreAction.PROMOTE
-        TimerState.Finished -> RestoreAction.FINISH
-        TimerState.Idle -> if (isStarted) RestoreAction.STOP else RestoreAction.NONE
+    fun afterRestore(state: TimerState, isStarted: Boolean): RestoreAction = when {
+        state.isCounting -> RestoreAction.PROMOTE_AND_RUN
+        state.isActive -> RestoreAction.PROMOTE
+        state is TimerState.Finished -> RestoreAction.FINISH
+        isStarted -> RestoreAction.STOP
+        else -> RestoreAction.NONE
     }
 }

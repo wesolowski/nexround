@@ -15,7 +15,7 @@ data class TimerSnapshot(
     val bootCount: Int,
 ) {
     init {
-        require(isPersistable(state)) { "Only an active timer can be persisted (got $state)" }
+        require(state.isActive) { "Only an active timer can be persisted (got $state)" }
     }
 
     /** `true` when the snapshot was taken in the current boot and the clock has not gone backwards since. */
@@ -23,8 +23,6 @@ data class TimerSnapshot(
 
     companion object {
         /** Returns a snapshot for an active [state], or `null` when there is nothing to persist. */
-        fun of(state: TimerState, anchorMs: Long, bootCount: Int): TimerSnapshot? = if (isPersistable(state)) TimerSnapshot(state, anchorMs, bootCount) else null
-
-        private fun isPersistable(state: TimerState): Boolean = state is TimerState.Countdown || state is TimerState.Running || state is TimerState.Paused
+        fun of(state: TimerState, anchorMs: Long, bootCount: Int): TimerSnapshot? = if (state.isActive) TimerSnapshot(state, anchorMs, bootCount) else null
     }
 }

@@ -7,8 +7,6 @@ import de.vexlano.nexround.domain.TimerEvent.Resume
 import de.vexlano.nexround.domain.TimerEvent.Start
 import de.vexlano.nexround.domain.TimerEvent.Tick
 import de.vexlano.nexround.domain.TimerState
-import de.vexlano.nexround.domain.TimerState.Countdown
-import de.vexlano.nexround.domain.TimerState.Running
 import de.vexlano.nexround.domain.Workout
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,11 +39,11 @@ class TimerController(
      */
     fun restore(saved: TimerState, savedAnchorMs: Long): Boolean {
         if (_state.value !is TimerState.Idle) return false
-        if (saved is TimerState.Idle || saved is TimerState.Finished) return false
+        if (!saved.isActive) return false
         val now = timeSource.nowMs()
         val elapsed = (now - savedAnchorMs).coerceAtLeast(0)
         lastTickMs = now
-        _state.value = if (saved is Running || saved is Countdown) engine.reduce(saved, Tick(elapsed)) else saved
+        _state.value = if (saved.isCounting) engine.reduce(saved, Tick(elapsed)) else saved
         return true
     }
 
@@ -55,7 +53,7 @@ class TimerController(
      */
     fun start(workout: Workout, leadInMs: Long = 0): Boolean {
         val current = _state.value
-        if (current !is TimerState.Idle && current !is TimerState.Finished) return false
+        if (current.isActive) return false
         lastTickMs = timeSource.nowMs()
         _state.value = engine.reduce(TimerState.Idle, Start(workout, leadInMs))
         return true
@@ -63,7 +61,7 @@ class TimerController(
 
     fun tick() {
         val current = _state.value
-        if (current !is Running && current !is Countdown) return
+        if (!current.isCounting) return
         val now = timeSource.nowMs()
         val delta = now - lastTickMs
         lastTickMs = now

@@ -1,4 +1,4 @@
-package de.vexlano.nexround.data
+package de.vexlano.nexround.domain
 
 import org.junit.Test
 import kotlin.test.assertEquals

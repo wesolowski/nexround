@@ -1,8 +1,4 @@
-package de.vexlano.nexround.data
-
-import de.vexlano.nexround.domain.Phase
-import de.vexlano.nexround.domain.PhaseType
-import de.vexlano.nexround.domain.Workout
+package de.vexlano.nexround.domain
 
 /**
  * Values of the quick start: an endless, unnamed workout that runs the phases of
@@ -11,13 +7,13 @@ import de.vexlano.nexround.domain.Workout
  */
 data class QuickStartSettings(
     val phaseSeconds: List<Int> = DEFAULT_PHASE_SECONDS,
-    val countdownSeconds: Int = SettingsRepository.DEFAULT_COUNTDOWN_SECONDS,
+    val countdownSeconds: Int = Workout.DEFAULT_COUNTDOWN_SECONDS,
 ) {
     init {
         require(phaseSeconds.size in 1..MAX_PHASES) { "Phase count must be within 1..$MAX_PHASES (got ${phaseSeconds.size})" }
         require(phaseSeconds.all { it in PHASE_RANGE }) { "Phases must be within $PHASE_RANGE seconds (got $phaseSeconds)" }
         require(phaseSeconds.sum() <= MAX_TOTAL_SECONDS) { "Phases must not exceed $MAX_TOTAL_SECONDS seconds in total" }
-        require(Workout.isValidCountdown(countdownSeconds)) { "Invalid countdown (got $countdownSeconds)" }
+        Workout.requireValidCountdown(countdownSeconds)
     }
 
     /** Whether at least one phase is longer than zero, so there is something to run. */

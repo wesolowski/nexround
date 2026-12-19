@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
 import de.vexlano.nexround.R
+import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.domain.SoundCue
 
 /**
@@ -34,7 +35,7 @@ class CuePlayer(context: Context) {
         .apply { setOnLoadCompleteListener { _, sampleId, status -> onLoadComplete(sampleId, status) } }
 
     /** Volume of the countdown cue in percent of the full volume; applies to every cue played from now on. */
-    var countdownVolumePercent: Int = 100
+    var countdownVolumePercent: Int = SettingsRepository.DEFAULT_COUNTDOWN_CUE_VOLUME_PERCENT
 
     private val phaseChangeSampleId = soundPool.load(context, R.raw.box_gong, 1)
     private val startCountdownSampleId = soundPool.load(context, R.raw.start_countdown, 1)

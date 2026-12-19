@@ -35,6 +35,8 @@ import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.data.TimerTextSize
 import de.vexlano.nexround.domain.SoundCueDetector
 import de.vexlano.nexround.ui.BackButton
+import de.vexlano.nexround.ui.COUNTDOWN_OPTIONS
+import de.vexlano.nexround.ui.countdownLabel
 import kotlin.math.roundToInt
 
 /** Settings grouped into the [SettingsSection]s: display (timer text size, round counter), sounds (countdown cue before each phase change, its volume), language (system, English, German) and new workouts (default start countdown for new workouts and the quick start, off or 5 to 30 seconds). */
@@ -106,7 +108,7 @@ fun SettingsScreen(
                 SettingsSection.NEW_WORKOUTS -> ChoiceGroup(
                     title = stringResource(R.string.settings_countdown_default),
                     hint = stringResource(R.string.settings_countdown_default_hint),
-                    options = SettingsUiState.COUNTDOWN_OPTIONS,
+                    options = COUNTDOWN_OPTIONS,
                     selected = state.countdownSeconds,
                     label = { countdownLabel(it) },
                     onSelect = onCountdown,
@@ -188,13 +190,6 @@ private fun titleOf(section: SettingsSection): String = stringResource(
         SettingsSection.NEW_WORKOUTS -> R.string.settings_section_new_workouts
     },
 )
-
-@Composable
-private fun countdownLabel(seconds: Int): String = if (seconds == SettingsRepository.COUNTDOWN_OFF) {
-    stringResource(R.string.settings_countdown_off)
-} else {
-    stringResource(R.string.settings_countdown_seconds, seconds)
-}
 
 private fun labelOf(size: TimerTextSize): Int = when (size) {
     TimerTextSize.NORMAL -> R.string.settings_timer_text_size_normal

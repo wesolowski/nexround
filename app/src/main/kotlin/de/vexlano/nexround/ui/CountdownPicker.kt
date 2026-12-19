@@ -12,9 +12,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.vexlano.nexround.R
 import de.vexlano.nexround.domain.Workout
-import de.vexlano.nexround.ui.settings.SettingsUiState
 
-/** A row of chips to pick a start countdown: off or 5 to 30 seconds. */
+private const val COUNTDOWN_STEP = 5
+
+/** "Off" followed by the valid countdown values in steps of five seconds. */
+val COUNTDOWN_OPTIONS: List<Int> = listOf(Workout.COUNTDOWN_OFF) + Workout.COUNTDOWN_RANGE.step(COUNTDOWN_STEP)
+
+/** The shown name of a start countdown of [seconds]: "Off" or the number of seconds. */
+@Composable
+fun countdownLabel(seconds: Int): String = if (seconds == Workout.COUNTDOWN_OFF) {
+    stringResource(R.string.settings_countdown_off)
+} else {
+    stringResource(R.string.settings_countdown_seconds, seconds)
+}
+
+/** A row of chips to pick a start countdown out of [COUNTDOWN_OPTIONS]. */
 @Composable
 fun CountdownPicker(
     selectedSeconds: Int,
@@ -25,19 +37,11 @@ fun CountdownPicker(
         modifier = modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SettingsUiState.COUNTDOWN_OPTIONS.forEach { seconds ->
+        COUNTDOWN_OPTIONS.forEach { seconds ->
             FilterChip(
                 selected = seconds == selectedSeconds,
                 onClick = { onSelect(seconds) },
-                label = {
-                    Text(
-                        text = if (seconds == Workout.COUNTDOWN_OFF) {
-                            stringResource(R.string.settings_countdown_off)
-                        } else {
-                            stringResource(R.string.settings_countdown_seconds, seconds)
-                        },
-                    )
-                },
+                label = { Text(text = countdownLabel(seconds)) },
             )
         }
     }

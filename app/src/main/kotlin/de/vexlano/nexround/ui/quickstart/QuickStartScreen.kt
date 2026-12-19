@@ -35,9 +35,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.vexlano.nexround.R
-import de.vexlano.nexround.data.QuickStartSettings
+import de.vexlano.nexround.domain.QuickStartSettings
+import de.vexlano.nexround.domain.TimeFormat
 import de.vexlano.nexround.ui.CountdownPicker
-import de.vexlano.nexround.ui.timer.TimerDisplay
 
 /**
  * Start screen: a list of phase times labelled only by their number, start countdown and a
@@ -125,7 +125,7 @@ private fun PhaseStepper(number: Int, seconds: Int, onStep: (Int) -> Unit, onRem
             Text(text = MINUS, style = MaterialTheme.typography.titleLarge, modifier = Modifier.clearAndSetSemantics {})
         }
         Text(
-            text = TimerDisplay.formatTime(seconds * 1000L),
+            text = TimeFormat.clock(seconds * 1000L),
             fontSize = 40.sp,
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),

@@ -9,7 +9,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -56,7 +58,7 @@ class LegacyTimerSnapshotCleanupTest {
         val seedScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val seed = PreferenceDataStoreFactory.create(scope = seedScope) { file }
         seed.updateData { preferencesOf(legacyKey to "{\"kind\":\"running\"}", workoutsKey to "[]", seededKey to true) }
-        seedScope.cancel()
+        seedScope.coroutineContext.job.cancelAndJoin()
 
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {

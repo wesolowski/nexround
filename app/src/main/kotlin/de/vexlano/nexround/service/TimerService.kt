@@ -28,6 +28,7 @@ import de.vexlano.nexround.data.TimerSnapshotRepository
 import de.vexlano.nexround.data.appDataStore
 import de.vexlano.nexround.data.timerSnapshotDataStore
 import de.vexlano.nexround.domain.SoundCueDetector
+import de.vexlano.nexround.domain.TimeFormat
 import de.vexlano.nexround.domain.TimerState
 import de.vexlano.nexround.domain.Workout
 import kotlinx.coroutines.CoroutineScope
@@ -92,7 +93,7 @@ class TimerService : Service() {
         super.onCreate()
         refreshLocalizedContext()
         createChannel()
-        cuePlayer = CuePlayer(this).apply { countdownVolumePercent = SettingsRepository.DEFAULT_COUNTDOWN_CUE_VOLUME_PERCENT }
+        cuePlayer = CuePlayer(this)
         wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
             .apply { setReferenceCounted(false) }
@@ -340,7 +341,7 @@ class TimerService : Service() {
     }
 
     private fun updateNotification(state: TimerState) {
-        if (state !is TimerState.Running && state !is TimerState.Paused && state !is TimerState.Countdown) return
+        if (!state.isActive) return
         val text = notificationText(state)
         if (text == lastShownText) return
         lastShownText = text
@@ -349,7 +350,7 @@ class TimerService : Service() {
 
     private fun notificationText(state: TimerState): String = when (state) {
         is TimerState.Countdown -> localizedString(R.string.timer_countdown, state.remainingSeconds)
-        is TimerState.Running -> listOfNotNull(state.currentPhase.label, "${state.remainingMs / 1000}s").joinToString(" · ")
+        is TimerState.Running -> listOfNotNull(state.currentPhase.label, TimeFormat.clock(state.remainingMs)).joinToString(" · ")
         is TimerState.Paused -> localizedString(R.string.timer_paused)
         TimerState.Finished -> localizedString(R.string.timer_finished)
         TimerState.Idle -> localizedString(R.string.timer_preparing)
@@ -374,7 +375,7 @@ class TimerService : Service() {
         .setContentTitle(getString(R.string.app_name))
         .setContentText(notificationText(state))
         .setSmallIcon(R.drawable.ic_launcher)
-        .setOngoing(state is TimerState.Running || state is TimerState.Countdown)
+        .setOngoing(state.isCounting)
         .setOnlyAlertOnce(true)
         .setContentIntent(openAppIntent)
         .build()

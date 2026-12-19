@@ -1,8 +1,9 @@
 package de.vexlano.nexround.ui.quickstart
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import de.vexlano.nexround.data.QuickStartSettings
 import de.vexlano.nexround.data.SettingsRepository
+import de.vexlano.nexround.domain.QuickStartSettings
+import de.vexlano.nexround.domain.Workout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -101,13 +102,13 @@ class QuickStartStateHolderTest {
 
     @Test
     fun `countdown picked equal to the default is stored as the own choice`() = withHolder { holder ->
-        holder.setCountdown(SettingsRepository.DEFAULT_COUNTDOWN_SECONDS)
+        holder.setCountdown(Workout.DEFAULT_COUNTDOWN_SECONDS)
         holder.stepPhase(0, 1)
         withTimeout(TIMEOUT_MS) { repository.quickStart.first { it.phaseSeconds.first() == 185 } }
 
         repository.setCountdownSeconds(20)
 
-        assertEquals(SettingsRepository.DEFAULT_COUNTDOWN_SECONDS, repository.quickStart.first().countdownSeconds)
+        assertEquals(Workout.DEFAULT_COUNTDOWN_SECONDS, repository.quickStart.first().countdownSeconds)
     }
 
     private companion object {
