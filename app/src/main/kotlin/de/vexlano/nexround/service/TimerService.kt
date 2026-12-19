@@ -9,6 +9,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
@@ -61,6 +62,7 @@ class TimerService : Service() {
     private val controller = TimerController(TimeSource { SystemClock.elapsedRealtime() })
     private var tickJob: Job? = null
     private var lastShownText: String? = null
+    private lateinit var localizedContext: Context
     private var previousState: TimerState = TimerState.Idle
     private var isStarted = false
     private val foreground = ForegroundTracker()
@@ -87,6 +89,7 @@ class TimerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        refreshLocalizedContext()
         createChannel()
         cuePlayer = CuePlayer(this).apply { countdownVolumePercent = SettingsRepository.DEFAULT_COUNTDOWN_CUE_VOLUME_PERCENT }
         wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)
@@ -100,6 +103,7 @@ class TimerService : Service() {
         }
         scope.launch {
             controller.state.collect { current ->
+                if (LocaleRefreshPolicy.shouldRefresh(previousState, current)) refreshLocalizedContext()
                 onStateTransition(previousState, current)
                 updateWakeLock(current)
                 updateNotification(current)
@@ -112,6 +116,7 @@ class TimerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         isStarted = true
+        refreshLocalizedContext()
         if (ServiceStartPolicy.stopsOnStartCommand(restoreJob?.isCompleted == true, controller.state.value)) {
             finishAndStop()
         } else if (!tryStartForeground()) {
@@ -342,11 +347,26 @@ class TimerService : Service() {
     }
 
     private fun notificationText(state: TimerState): String = when (state) {
-        is TimerState.Countdown -> getString(R.string.timer_countdown, state.remainingSeconds)
+        is TimerState.Countdown -> localizedString(R.string.timer_countdown, state.remainingSeconds)
         is TimerState.Running -> listOfNotNull(state.currentPhase.label, "${state.remainingMs / 1000}s").joinToString(" · ")
-        is TimerState.Paused -> getString(R.string.timer_paused)
-        TimerState.Finished -> getString(R.string.timer_finished)
-        TimerState.Idle -> getString(R.string.timer_preparing)
+        is TimerState.Paused -> localizedString(R.string.timer_paused)
+        TimerState.Finished -> localizedString(R.string.timer_finished)
+        TimerState.Idle -> localizedString(R.string.timer_preparing)
+    }
+
+    /** Reads [id] in the app language chosen in the settings, which a service context does not carry below API 33. */
+    private fun localizedString(id: Int, vararg args: Any): String = localizedContext.getString(id, *args)
+
+    private fun refreshLocalizedContext() {
+        localizedContext = ContextCompat.getContextForLanguage(this)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        refreshLocalizedContext()
+        createChannel()
+        lastShownText = null
+        updateNotification(controller.state.value)
     }
 
     private fun buildNotification(state: TimerState): Notification = NotificationCompat.Builder(this, CHANNEL_ID)
@@ -361,7 +381,7 @@ class TimerService : Service() {
     private fun createChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            getString(R.string.timer_channel_name),
+            localizedString(R.string.timer_channel_name),
             NotificationManager.IMPORTANCE_LOW,
         )
         notificationManager().createNotificationChannel(channel)

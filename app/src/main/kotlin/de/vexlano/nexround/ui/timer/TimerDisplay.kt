@@ -35,10 +35,11 @@ data class TimerDisplay(
         /**
          * Maps [state] to a display model. [selected] is shown while idle or finished;
          * an active [state] always shows its own workout. The round counter is hidden unless [showRounds].
+         * An unrenamed delivered template is named with what [builtInName] finds for its key.
          */
-        fun of(selected: Workout, state: TimerState, showRounds: Boolean = true): TimerDisplay = when (state) {
+        fun of(selected: Workout, state: TimerState, showRounds: Boolean = true, builtInName: (String) -> String? = { null }): TimerDisplay = when (state) {
             TimerState.Idle -> TimerDisplay(
-                workoutName = selected.name,
+                workoutName = nameOf(selected, builtInName),
                 status = TimerStatus.IDLE,
                 phaseName = selected.phases[0].label,
                 timeText = formatTime(selected.phases[0].durationMs),
@@ -49,7 +50,7 @@ data class TimerDisplay(
             )
 
             is TimerState.Countdown -> TimerDisplay(
-                workoutName = state.workout.name,
+                workoutName = nameOf(state.workout, builtInName),
                 status = TimerStatus.COUNTDOWN,
                 phaseName = null,
                 timeText = formatTime(state.workout.phases[0].durationMs),
@@ -59,12 +60,12 @@ data class TimerDisplay(
                 countdownSeconds = state.remainingSeconds.toInt(),
             )
 
-            is TimerState.Running -> running(state, TimerStatus.RUNNING, showRounds)
+            is TimerState.Running -> running(state, TimerStatus.RUNNING, showRounds, builtInName)
 
-            is TimerState.Paused -> running(state.snapshot, TimerStatus.PAUSED, showRounds)
+            is TimerState.Paused -> running(state.snapshot, TimerStatus.PAUSED, showRounds, builtInName)
 
             TimerState.Finished -> TimerDisplay(
-                workoutName = selected.name,
+                workoutName = nameOf(selected, builtInName),
                 status = TimerStatus.FINISHED,
                 phaseName = null,
                 timeText = formatTime(0),
@@ -89,8 +90,10 @@ data class TimerDisplay(
             return "${totalSeconds / 60}:${(totalSeconds % 60).toString().padStart(2, '0')}"
         }
 
-        private fun running(state: TimerState.Running, status: TimerStatus, showRounds: Boolean) = TimerDisplay(
-            workoutName = state.workout.name,
+        private fun nameOf(workout: Workout, builtInName: (String) -> String?): String = workout.nameKey?.let(builtInName) ?: workout.name
+
+        private fun running(state: TimerState.Running, status: TimerStatus, showRounds: Boolean, builtInName: (String) -> String?) = TimerDisplay(
+            workoutName = nameOf(state.workout, builtInName),
             status = status,
             phaseName = state.currentPhase.label,
             timeText = formatTime(state.remainingMs),

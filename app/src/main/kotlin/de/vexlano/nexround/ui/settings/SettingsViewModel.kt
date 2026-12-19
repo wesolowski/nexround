@@ -1,6 +1,8 @@
 package de.vexlano.nexround.ui.settings
 
 import android.app.Application
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.vexlano.nexround.audio.CuePlayer
@@ -15,13 +17,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** The open settings screen with the stored countdown, the round counter and phase countdown switches, the timer text size, the countdown cue volume and the selectable values. */
+/** The open settings screen with the stored countdown, the round counter and phase countdown switches, the timer text size, the countdown cue volume, the app language and the selectable values. */
 data class SettingsUiState(
     val countdownSeconds: Int,
     val showRounds: Boolean = SettingsRepository.DEFAULT_SHOW_ROUNDS,
     val countdownBeforeEachPhase: Boolean = SettingsRepository.DEFAULT_COUNTDOWN_BEFORE_EACH_PHASE,
     val timerTextSize: TimerTextSize = SettingsRepository.DEFAULT_TIMER_TEXT_SIZE,
     val countdownCueVolumePercent: Int = SettingsRepository.DEFAULT_COUNTDOWN_CUE_VOLUME_PERCENT,
+    val language: AppLanguage = AppLanguage.SYSTEM,
 ) {
 
     companion object {
@@ -44,6 +47,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     private val settingsRepository = SettingsRepository(application.appDataStore)
     private val open = MutableStateFlow(false)
+    private val language = MutableStateFlow(currentLanguage())
     private var previewPlayer: CuePlayer? = null
 
     val state: StateFlow<SettingsUiState?> = combine(
@@ -51,12 +55,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         settingsRepository.countdownSeconds,
         settingsRepository.showRounds,
         settingsRepository.countdownBeforeEachPhase,
-        combine(settingsRepository.timerTextSize, settingsRepository.countdownCueVolumePercent, ::Pair),
-    ) { isOpen, seconds, showRounds, countdownBeforeEachPhase, (timerTextSize, cueVolume) ->
-        if (isOpen) SettingsUiState(seconds, showRounds, countdownBeforeEachPhase, timerTextSize, cueVolume) else null
+        combine(settingsRepository.timerTextSize, settingsRepository.countdownCueVolumePercent, language, ::Triple),
+    ) { isOpen, seconds, showRounds, countdownBeforeEachPhase, (timerTextSize, cueVolume, appLanguage) ->
+        if (isOpen) SettingsUiState(seconds, showRounds, countdownBeforeEachPhase, timerTextSize, cueVolume, appLanguage) else null
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
+    /** Opens the screen with the language the system currently holds, which may have changed in the phone's per-app settings meanwhile. */
     fun open() {
+        language.value = currentLanguage()
         open.value = true
     }
 
@@ -91,6 +97,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         player.countdownVolumePercent = percent
         player.play(SoundCue.StartCountdown)
     }
+
+    /** Switches the app to [choice] at once; the system keeps it across restarts, [AppLanguage.SYSTEM] follows the phone again. */
+    fun setLanguage(choice: AppLanguage) {
+        language.value = choice
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(choice.tag))
+    }
+
+    private fun currentLanguage(): AppLanguage = AppLanguage.fromTags(AppCompatDelegate.getApplicationLocales().toLanguageTags())
 
     override fun onCleared() {
         previewPlayer?.release()

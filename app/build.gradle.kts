@@ -56,6 +56,8 @@ kotlin {
 
 tasks.withType<Test>().configureEach {
     inputs.dir("src/main/res/raw").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("src/main/res/values").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("src/main/res/values-de").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 tasks.named("check") {
@@ -78,6 +80,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.appcompat)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)

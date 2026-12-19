@@ -16,7 +16,7 @@ object BuiltInWorkouts {
 
     val boxing = Workout(
         id = "preset-boxing",
-        name = "Boxen",
+        name = "Boxing",
         phases = listOf(
             phase("preset-boxing-round", 180_000, PhaseType.WORK),
             phase("preset-boxing-rest", 60_000, PhaseType.REST),

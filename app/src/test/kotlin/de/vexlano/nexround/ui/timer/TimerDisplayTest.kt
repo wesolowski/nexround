@@ -181,4 +181,29 @@ class TimerDisplayTest {
         assertNull(TimerDisplay.activeWorkout(TimerState.Idle))
         assertNull(TimerDisplay.activeWorkout(TimerState.Finished))
     }
+
+    @Test
+    fun `unrenamed delivered template shows its translated name in every state`() {
+        val template = boxing.copy(nameKey = "boxing")
+        val running = TimerState.Running(template, 1, 0, 90_000)
+        val builtInName: (String) -> String? = { if (it == "boxing") "Boxing" else null }
+
+        listOf(
+            TimerDisplay.of(template, TimerState.Idle, builtInName = builtInName),
+            TimerDisplay.of(template, TimerState.Countdown(template, 3_000), builtInName = builtInName),
+            TimerDisplay.of(template, running, builtInName = builtInName),
+            TimerDisplay.of(template, TimerState.Paused(running), builtInName = builtInName),
+            TimerDisplay.of(template, TimerState.Finished, builtInName = builtInName),
+        ).forEach { assertEquals("Boxing", it.workoutName) }
+    }
+
+    @Test
+    fun `renamed workout or unknown key keeps the stored name in the header`() {
+        val renamed = boxing.copy(name = "Mein Boxen", nameKey = null)
+        val unknown = boxing.copy(nameKey = "unknown")
+        val builtInName: (String) -> String? = { if (it == "boxing") "Boxing" else null }
+
+        assertEquals("Mein Boxen", TimerDisplay.of(renamed, TimerState.Idle, builtInName = builtInName).workoutName)
+        assertEquals("Boxen", TimerDisplay.of(unknown, TimerState.Idle, builtInName = builtInName).workoutName)
+    }
 }

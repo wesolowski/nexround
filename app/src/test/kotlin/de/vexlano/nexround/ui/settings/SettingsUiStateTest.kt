@@ -32,4 +32,9 @@ class SettingsUiStateTest {
     fun `countdown cue volume slider offers zero to hundred percent in steps of ten`() {
         assertEquals(9, SettingsUiState.CUE_VOLUME_SLIDER_STEPS)
     }
+
+    @Test
+    fun `app language defaults to the system language`() {
+        assertEquals(AppLanguage.SYSTEM, SettingsUiState(countdownSeconds = 5).language)
+    }
 }

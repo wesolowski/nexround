@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -32,10 +33,11 @@ import androidx.compose.ui.unit.dp
 import de.vexlano.nexround.R
 import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.data.TimerTextSize
+import de.vexlano.nexround.domain.SoundCueDetector
 import de.vexlano.nexround.ui.BackButton
 import kotlin.math.roundToInt
 
-/** Settings grouped into the [SettingsSection]s: display (timer text size, round counter), sounds (countdown cue before each phase change, its volume) and new workouts (default start countdown for new workouts and the quick start, off or 5 to 30 seconds). */
+/** Settings grouped into the [SettingsSection]s: display (timer text size, round counter), sounds (countdown cue before each phase change, its volume), language (system, English, German) and new workouts (default start countdown for new workouts and the quick start, off or 5 to 30 seconds). */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
@@ -44,6 +46,7 @@ fun SettingsScreen(
     onCountdownBeforeEachPhase: (Boolean) -> Unit,
     onTimerTextSize: (TimerTextSize) -> Unit,
     onCountdownCueVolume: (Int) -> Unit,
+    onLanguage: (AppLanguage) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -80,12 +83,25 @@ fun SettingsScreen(
                 SettingsSection.SOUNDS -> {
                     SwitchRow(
                         title = stringResource(R.string.settings_countdown_before_each_phase),
-                        hint = stringResource(R.string.settings_countdown_before_each_phase_hint),
+                        hint = pluralStringResource(
+                            R.plurals.settings_countdown_before_each_phase_hint,
+                            SoundCueDetector.COUNTDOWN_CUE_SECONDS.toInt(),
+                            SoundCueDetector.COUNTDOWN_CUE_SECONDS,
+                        ),
                         checked = state.countdownBeforeEachPhase,
                         onCheckedChange = onCountdownBeforeEachPhase,
                     )
                     CountdownCueVolumeRow(percent = state.countdownCueVolumePercent, onCountdownCueVolume = onCountdownCueVolume)
                 }
+
+                SettingsSection.LANGUAGE -> ChoiceGroup(
+                    title = stringResource(R.string.settings_language),
+                    hint = stringResource(R.string.settings_language_hint),
+                    options = AppLanguage.entries,
+                    selected = state.language,
+                    label = { stringResource(labelOf(it)) },
+                    onSelect = onLanguage,
+                )
 
                 SettingsSection.NEW_WORKOUTS -> ChoiceGroup(
                     title = stringResource(R.string.settings_countdown_default),
@@ -168,6 +184,7 @@ private fun titleOf(section: SettingsSection): String = stringResource(
     when (section) {
         SettingsSection.DISPLAY -> R.string.settings_section_display
         SettingsSection.SOUNDS -> R.string.settings_section_sounds
+        SettingsSection.LANGUAGE -> R.string.settings_section_language
         SettingsSection.NEW_WORKOUTS -> R.string.settings_section_new_workouts
     },
 )
@@ -183,4 +200,10 @@ private fun labelOf(size: TimerTextSize): Int = when (size) {
     TimerTextSize.NORMAL -> R.string.settings_timer_text_size_normal
     TimerTextSize.LARGE -> R.string.settings_timer_text_size_large
     TimerTextSize.EXTRA_LARGE -> R.string.settings_timer_text_size_extra_large
+}
+
+private fun labelOf(language: AppLanguage): Int = when (language) {
+    AppLanguage.SYSTEM -> R.string.settings_language_system
+    AppLanguage.ENGLISH -> R.string.language_english
+    AppLanguage.GERMAN -> R.string.language_german
 }
