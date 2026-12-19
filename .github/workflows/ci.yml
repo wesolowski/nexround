@@ -25,14 +25,17 @@ jobs:
           java-version: '21'
 
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Check (lint and unit tests)
+        id: check
         run: ./gradlew check --console=plain
 
       - name: Unit test summary
-        if: always()
+        if: ${{ !cancelled() && steps.check.outcome != 'skipped' }}
         run: |
           shopt -s nullglob
           files=(app/build/test-results/testDebugUnitTest/*.xml)
