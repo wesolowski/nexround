@@ -4,17 +4,23 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import de.vexlano.nexround.domain.Workout
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
-/** User settings. */
+/** User settings. A store that cannot be read yields the defaults. */
 class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
+    private val preferences: Flow<Preferences> = dataStore.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+
     /** Default start countdown in seconds for new workouts and the quick start: [COUNTDOWN_OFF] or a value in [COUNTDOWN_RANGE]. */
-    val countdownSeconds: Flow<Int> = dataStore.data.map { prefs -> countdownOf(prefs) }
+    val countdownSeconds: Flow<Int> = preferences.map { prefs -> countdownOf(prefs) }
 
     suspend fun setCountdownSeconds(seconds: Int) {
         require(isValidCountdown(seconds)) {
@@ -24,14 +30,14 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     }
 
     /** Whether the timer screen shows the round counter; on by default. */
-    val showRounds: Flow<Boolean> = dataStore.data.map { prefs -> prefs[SHOW_ROUNDS_KEY] ?: DEFAULT_SHOW_ROUNDS }
+    val showRounds: Flow<Boolean> = preferences.map { prefs -> prefs[SHOW_ROUNDS_KEY] ?: DEFAULT_SHOW_ROUNDS }
 
     suspend fun setShowRounds(show: Boolean) {
         dataStore.edit { it[SHOW_ROUNDS_KEY] = show }
     }
 
     /** Whether the countdown cue also plays in the last seconds of every phase; off by default. */
-    val countdownBeforeEachPhase: Flow<Boolean> = dataStore.data.map { prefs ->
+    val countdownBeforeEachPhase: Flow<Boolean> = preferences.map { prefs ->
         prefs[COUNTDOWN_BEFORE_EACH_PHASE_KEY] ?: DEFAULT_COUNTDOWN_BEFORE_EACH_PHASE
     }
 
@@ -40,7 +46,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     }
 
     /** Size of the remaining time on the timer screen; [TimerTextSize.NORMAL] by default and for unknown stored values. */
-    val timerTextSize: Flow<TimerTextSize> = dataStore.data.map { prefs ->
+    val timerTextSize: Flow<TimerTextSize> = preferences.map { prefs ->
         TimerTextSize.entries.firstOrNull { it.name == prefs[TIMER_TEXT_SIZE_KEY] } ?: DEFAULT_TIMER_TEXT_SIZE
     }
 
@@ -49,7 +55,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     }
 
     /** Volume of the countdown cue in percent of the full cue volume, within [CUE_VOLUME_RANGE]; [DEFAULT_COUNTDOWN_CUE_VOLUME_PERCENT] by default and for invalid stored values. */
-    val countdownCueVolumePercent: Flow<Int> = dataStore.data.map { prefs ->
+    val countdownCueVolumePercent: Flow<Int> = preferences.map { prefs ->
         prefs[COUNTDOWN_CUE_VOLUME_KEY]?.takeIf { it in CUE_VOLUME_RANGE } ?: DEFAULT_COUNTDOWN_CUE_VOLUME_PERCENT
     }
 
@@ -63,7 +69,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
      * until the user picks one for the quick start itself. Values stored before the quick start
      * had a list of phases are read as a work and a rest phase.
      */
-    val quickStart: Flow<QuickStartSettings> = dataStore.data.map { prefs -> quickStartOf(prefs) }
+    val quickStart: Flow<QuickStartSettings> = preferences.map { prefs -> quickStartOf(prefs) }
 
     /** Stores the result of [transform] applied to the current quick start values in one atomic edit. */
     suspend fun updateQuickStart(transform: (QuickStartSettings) -> QuickStartSettings) {

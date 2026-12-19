@@ -5,9 +5,11 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import de.vexlano.nexround.domain.Workout
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -19,11 +21,13 @@ import java.io.IOException
  * first read, and are ordinary saved workouts from then on: they can be edited and deleted,
  * and a deleted one does not come back. Stored elements that cannot be read are kept
  * untouched; unreadable stored data is copied to a backup key once and is never replaced by
- * seeding. A failed seed is retried on the next read.
+ * seeding. A failed seed is retried on the next read. A store that cannot be read shows an
+ * empty list.
  */
 class WorkoutRepository(private val dataStore: DataStore<Preferences>) {
 
     val workouts: Flow<List<Workout>> = dataStore.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .onStart { trySeedBuiltIns() }
         .map { prefs -> WorkoutJson.decode(prefs[KEY]) }
 

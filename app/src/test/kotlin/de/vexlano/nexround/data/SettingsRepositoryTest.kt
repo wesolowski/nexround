@@ -214,4 +214,16 @@ class SettingsRepositoryTest {
             assertEquals(listOf(90, 30), repository.quickStart.first().phaseSeconds, "stored: '$stored'")
         }
     }
+
+    @Test
+    fun `an unreadable store yields the default settings`() = runBlocking {
+        val unreadable = SettingsRepository(UnreadableDataStore())
+
+        assertEquals(SettingsRepository.DEFAULT_COUNTDOWN_SECONDS, unreadable.countdownSeconds.first())
+        assertEquals(SettingsRepository.DEFAULT_SHOW_ROUNDS, unreadable.showRounds.first())
+        assertEquals(SettingsRepository.DEFAULT_COUNTDOWN_BEFORE_EACH_PHASE, unreadable.countdownBeforeEachPhase.first())
+        assertEquals(SettingsRepository.DEFAULT_TIMER_TEXT_SIZE, unreadable.timerTextSize.first())
+        assertEquals(SettingsRepository.DEFAULT_COUNTDOWN_CUE_VOLUME_PERCENT, unreadable.countdownCueVolumePercent.first())
+        assertEquals(QuickStartSettings(), unreadable.quickStart.first())
+    }
 }

@@ -64,4 +64,17 @@ class TimerSnapshotRepositoryTest {
 
         assertNull(repository.load())
     }
+
+    @Test
+    fun `an unreadable store loads as no snapshot`() = runBlocking {
+        assertNull(TimerSnapshotRepository(UnreadableDataStore()).load())
+    }
+
+    @Test
+    fun `a failing save or clear is dropped without an error`() = runBlocking {
+        val unreadable = TimerSnapshotRepository(UnreadableDataStore())
+
+        unreadable.save(snapshot)
+        unreadable.clear()
+    }
 }
