@@ -45,6 +45,8 @@
     <string name="settings_countdown_seconds">%1$d s</string>
     <string name="settings_show_rounds">Rundenanzeige</string>
     <string name="settings_countdown_before_each_phase">Countdown-Ton vor jedem Wechsel</string>
+    <string name="settings_countdown_cue_volume">Lautstärke Countdown-Ton</string>
+    <string name="settings_countdown_cue_volume_percent">%1$d %%</string>
     <string name="settings_timer_text_size">Timer-Größe</string>
     <string name="settings_timer_text_size_normal">Normal</string>
     <string name="settings_timer_text_size_large">Groß</string>

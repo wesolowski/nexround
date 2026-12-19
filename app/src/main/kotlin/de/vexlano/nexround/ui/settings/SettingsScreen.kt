@@ -13,9 +13,14 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -25,8 +30,9 @@ import de.vexlano.nexround.R
 import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.data.TimerTextSize
 import de.vexlano.nexround.ui.BackButton
+import kotlin.math.roundToInt
 
-/** Settings: default start countdown for new workouts and the quick start (off or 5 to 30 seconds), round counter on or off, countdown cue before each phase change on or off, size of the remaining time on the timer screen. */
+/** Settings: default start countdown for new workouts and the quick start (off or 5 to 30 seconds), round counter on or off, countdown cue before each phase change on or off, size of the remaining time on the timer screen, volume of the countdown cue. */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
@@ -34,6 +40,7 @@ fun SettingsScreen(
     onShowRounds: (Boolean) -> Unit,
     onCountdownBeforeEachPhase: (Boolean) -> Unit,
     onTimerTextSize: (TimerTextSize) -> Unit,
+    onCountdownCueVolume: (Int) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -103,6 +110,7 @@ fun SettingsScreen(
             )
             Switch(checked = state.countdownBeforeEachPhase, onCheckedChange = null)
         }
+        CountdownCueVolumeSlider(percent = state.countdownCueVolumePercent, onCountdownCueVolume = onCountdownCueVolume)
         Text(text = stringResource(R.string.settings_timer_text_size), style = MaterialTheme.typography.titleMedium)
         Column(modifier = Modifier.selectableGroup()) {
             TimerTextSize.entries.forEach { size ->
@@ -123,6 +131,27 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun CountdownCueVolumeSlider(percent: Int, onCountdownCueVolume: (Int) -> Unit) {
+    var sliderValue by remember(percent) { mutableFloatStateOf(percent.toFloat()) }
+    val range = SettingsRepository.CUE_VOLUME_RANGE
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = stringResource(R.string.settings_countdown_cue_volume),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f),
+        )
+        Text(text = stringResource(R.string.settings_countdown_cue_volume_percent, sliderValue.roundToInt()))
+    }
+    Slider(
+        value = sliderValue,
+        onValueChange = { sliderValue = it },
+        onValueChangeFinished = { onCountdownCueVolume(sliderValue.roundToInt()) },
+        valueRange = range.first.toFloat()..range.last.toFloat(),
+        steps = SettingsUiState.CUE_VOLUME_SLIDER_STEPS,
+    )
 }
 
 private fun labelOf(size: TimerTextSize): Int = when (size) {

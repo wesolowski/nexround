@@ -22,4 +22,14 @@ class SettingsUiStateTest {
     fun `timer text size defaults to normal`() {
         assertEquals(TimerTextSize.NORMAL, SettingsUiState(countdownSeconds = 5).timerTextSize)
     }
+
+    @Test
+    fun `countdown cue volume defaults to fifty percent`() {
+        assertEquals(50, SettingsUiState(countdownSeconds = 5).countdownCueVolumePercent)
+    }
+
+    @Test
+    fun `countdown cue volume slider offers zero to hundred percent in steps of ten`() {
+        assertEquals(9, SettingsUiState.CUE_VOLUME_SLIDER_STEPS)
+    }
 }

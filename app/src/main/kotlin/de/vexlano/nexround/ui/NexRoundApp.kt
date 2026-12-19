@@ -55,6 +55,7 @@ fun NexRoundApp(
     onShowRounds: (Boolean) -> Unit,
     onCountdownBeforeEachPhase: (Boolean) -> Unit,
     onTimerTextSize: (TimerTextSize) -> Unit,
+    onCountdownCueVolume: (Int) -> Unit,
     onCloseSettings: () -> Unit,
     onStepPhase: (index: Int, steps: Int) -> Unit,
     onAddPhase: () -> Unit,
@@ -85,6 +86,7 @@ fun NexRoundApp(
                         onShowRounds = onShowRounds,
                         onCountdownBeforeEachPhase = onCountdownBeforeEachPhase,
                         onTimerTextSize = onTimerTextSize,
+                        onCountdownCueVolume = onCountdownCueVolume,
                         onClose = onCloseSettings,
                         modifier = Modifier.safeDrawingPadding(),
                     )

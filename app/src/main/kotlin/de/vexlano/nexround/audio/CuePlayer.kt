@@ -13,6 +13,9 @@ import de.vexlano.nexround.domain.SoundCue
  * No audio focus is requested: music playing in other apps keeps its volume and
  * keeps playing, and the cue is mixed on top of it. A cue requested before its
  * sample has finished loading is played as soon as loading completes.
+ *
+ * The countdown cue plays at [countdownVolumePercent] of the full volume, read when the
+ * cue actually plays; the gong always plays at full volume (see [CueVolume]).
  */
 class CuePlayer(context: Context) {
 
@@ -30,13 +33,16 @@ class CuePlayer(context: Context) {
         .build()
         .apply { setOnLoadCompleteListener { _, sampleId, status -> onLoadComplete(sampleId, status) } }
 
+    /** Volume of the countdown cue in percent of the full volume; applies to every cue played from now on. */
+    var countdownVolumePercent: Int = 100
+
     private val phaseChangeSampleId = soundPool.load(context, R.raw.box_gong, 1)
     private val startCountdownSampleId = soundPool.load(context, R.raw.start_countdown, 1)
 
     /** Plays [cue] now, or as soon as its sample has loaded if it is still loading. */
     fun play(cue: SoundCue) {
         val sampleId = sampleId(cue)
-        if (sampleId in loadedSampleIds) playLoaded(sampleId) else pendingCues += cue
+        if (sampleId in loadedSampleIds) playLoaded(cue) else pendingCues += cue
     }
 
     /** Drops pending cues and frees the [SoundPool]. */
@@ -50,11 +56,12 @@ class CuePlayer(context: Context) {
         loadedSampleIds += sampleId
         SoundCue.entries
             .filter { sampleId(it) == sampleId && pendingCues.remove(it) }
-            .forEach { playLoaded(sampleId) }
+            .forEach { playLoaded(it) }
     }
 
-    private fun playLoaded(sampleId: Int) {
-        soundPool.play(sampleId, 1f, 1f, 1, 0, 1f)
+    private fun playLoaded(cue: SoundCue) {
+        val volume = CueVolume.of(cue, countdownVolumePercent)
+        soundPool.play(sampleId(cue), volume, volume, 1, 0, 1f)
     }
 
     private fun sampleId(cue: SoundCue): Int = when (cue) {

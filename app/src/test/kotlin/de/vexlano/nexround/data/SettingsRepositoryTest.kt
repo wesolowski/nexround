@@ -107,6 +107,35 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `countdown cue volume is fifty percent by default`() = runBlocking {
+        assertEquals(50, repository.countdownCueVolumePercent.first())
+    }
+
+    @Test
+    fun `countdown cue volume boundaries are stored and survive a new repository instance`() = runBlocking {
+        listOf(0, 30, 100).forEach {
+            repository.setCountdownCueVolumePercent(it)
+
+            assertEquals(it, SettingsRepository(dataStore).countdownCueVolumePercent.first())
+        }
+    }
+
+    @Test
+    fun `countdown cue volume outside zero to hundred percent is rejected`() = runBlocking {
+        listOf(-1, 101).forEach {
+            assertFailsWith<IllegalArgumentException> { repository.setCountdownCueVolumePercent(it) }
+        }
+        assertEquals(50, repository.countdownCueVolumePercent.first())
+    }
+
+    @Test
+    fun `invalid stored countdown cue volume falls back to fifty percent`() = runBlocking {
+        dataStore.edit { it[intPreferencesKey("countdown_cue_volume_percent")] = 250 }
+
+        assertEquals(50, repository.countdownCueVolumePercent.first())
+    }
+
+    @Test
     fun `quick start defaults to phases of three minutes and one minute and the default countdown`() = runBlocking {
         assertEquals(QuickStartSettings(phaseSeconds = listOf(180, 60), countdownSeconds = 5), repository.quickStart.first())
     }
