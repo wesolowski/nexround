@@ -25,7 +25,7 @@ object TimerSnapshotJson {
         is TimerState.Countdown -> TimerSnapshotDto(KIND_COUNTDOWN, state.workout.toDto(), remainingMs = state.remainingMs, anchorMs = anchorMs, bootCount = bootCount)
         is TimerState.Running -> state.toDto(KIND_RUNNING, anchorMs, bootCount)
         is TimerState.Paused -> state.snapshot.toDto(KIND_PAUSED, anchorMs, bootCount)
-        TimerState.Idle, TimerState.Finished -> error("Inactive state cannot be persisted: $state")
+        TimerState.Idle -> error("Inactive state cannot be persisted: $state")
     }
 
     private fun TimerState.Running.toDto(kind: String, anchorMs: Long, bootCount: Int) = TimerSnapshotDto(

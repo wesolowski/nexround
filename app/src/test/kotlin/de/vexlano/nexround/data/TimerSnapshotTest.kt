@@ -16,7 +16,6 @@ class TimerSnapshotTest {
     private val workout = Workout(
         name = "Tabata",
         phases = listOf(Phase(name = "Work", durationMs = 20_000, type = PhaseType.WORK)),
-        rounds = 8,
     )
 
     private val running = TimerState.Running(workout, currentRound = 1, currentPhaseIndex = 0, remainingMs = 10_000)
@@ -27,7 +26,6 @@ class TimerSnapshotTest {
         assertNotNull(TimerSnapshot.of(TimerState.Paused(running), 0, 1))
         assertNotNull(TimerSnapshot.of(TimerState.Countdown(workout, 3_000), 0, 1))
         assertNull(TimerSnapshot.of(TimerState.Idle, 0, 1))
-        assertNull(TimerSnapshot.of(TimerState.Finished, 0, 1))
     }
 
     @Test

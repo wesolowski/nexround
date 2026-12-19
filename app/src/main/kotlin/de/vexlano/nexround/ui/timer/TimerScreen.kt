@@ -80,8 +80,7 @@ fun TimerScreen(
             RemainingTime(display, textSize)
             display.round?.let { round ->
                 Text(
-                    text = display.totalRounds?.let { stringResource(R.string.timer_round_of, round, it) }
-                        ?: stringResource(R.string.timer_round, round),
+                    text = stringResource(R.string.timer_round, round),
                     style = MaterialTheme.typography.headlineMedium,
                 )
             }
@@ -134,7 +133,6 @@ private object RemainingTimeFontSize {
 @Composable
 private fun headline(display: TimerDisplay): String = when (display.status) {
     TimerStatus.PAUSED -> stringResource(R.string.timer_paused)
-    TimerStatus.FINISHED -> stringResource(R.string.timer_finished)
     TimerStatus.IDLE, TimerStatus.COUNTDOWN, TimerStatus.RUNNING -> display.phaseName.orEmpty()
 }
 

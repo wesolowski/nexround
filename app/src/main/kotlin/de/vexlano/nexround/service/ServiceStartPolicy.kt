@@ -10,9 +10,6 @@ enum class RestoreAction {
     /** Enter the foreground without a tick loop. */
     PROMOTE,
 
-    /** Clear the persisted timer and stop the service. */
-    FINISH,
-
     /** Stop the service. */
     STOP,
 
@@ -25,7 +22,7 @@ object ServiceStartPolicy {
 
     /**
      * `true` when a start command must stop the service instead of entering the foreground:
-     * the restore has completed and no timer is active, also when it finished during the restore.
+     * the restore has completed and no timer is active.
      */
     fun stopsOnStartCommand(restoreCompleted: Boolean, state: TimerState): Boolean = restoreCompleted && !state.isActive
 
@@ -33,7 +30,6 @@ object ServiceStartPolicy {
     fun afterRestore(state: TimerState, isStarted: Boolean): RestoreAction = when {
         state.isCounting -> RestoreAction.PROMOTE_AND_RUN
         state.isActive -> RestoreAction.PROMOTE
-        state is TimerState.Finished -> RestoreAction.FINISH
         isStarted -> RestoreAction.STOP
         else -> RestoreAction.NONE
     }

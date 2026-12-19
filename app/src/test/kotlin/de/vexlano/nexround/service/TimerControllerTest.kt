@@ -22,7 +22,6 @@ class TimerControllerTest {
             Phase(name = "Work", durationMs = 5_000, type = PhaseType.WORK),
             Phase(name = "Rest", durationMs = 5_000, type = PhaseType.REST),
         ),
-        rounds = 3,
     )
 
     @Test
@@ -109,15 +108,18 @@ class TimerControllerTest {
     }
 
     @Test
-    fun `consuming the full duration reaches Finished`() {
+    fun `the timer never finishes on its own and keeps counting rounds`() {
         val time = FakeTimeSource(0)
         val controller = TimerController(time)
         controller.start(tabata)
 
-        time.now = tabata.totalDurationMs!!
+        time.now = 31_000
         controller.tick()
 
-        assertEquals(TimerState.Finished, controller.state.value)
+        val state = controller.state.value as Running
+        assertEquals(4, state.currentRound)
+        assertEquals(0, state.currentPhaseIndex)
+        assertEquals(4_000L, state.remainingMs)
     }
 
     @Test
@@ -243,13 +245,14 @@ class TimerControllerTest {
     }
 
     @Test
-    fun `start after finishing begins a new run`() {
+    fun `start after a reset begins a new run`() {
         val time = FakeTimeSource(0)
         val controller = TimerController(time)
         controller.start(tabata)
         time.now = 30_000
         controller.tick()
-        assertEquals(TimerState.Finished, controller.state.value)
+        controller.reset()
+        assertEquals(TimerState.Idle, controller.state.value)
 
         val started = controller.start(tabata)
 
@@ -301,13 +304,16 @@ class TimerControllerTest {
     }
 
     @Test
-    fun `restore finishes a workout whose end passed while the process was dead`() {
+    fun `restore keeps the workout running however long the process was dead`() {
         val saved = Running(tabata, currentRound = 3, currentPhaseIndex = 1, remainingMs = 1_000)
         val controller = TimerController(FakeTimeSource(10_000))
 
         controller.restore(saved, 0)
 
-        assertEquals(TimerState.Finished, controller.state.value)
+        val state = controller.state.value as Running
+        assertEquals(4, state.currentRound)
+        assertEquals(1, state.currentPhaseIndex)
+        assertEquals(1_000L, state.remainingMs)
     }
 
     @Test
@@ -363,7 +369,6 @@ class TimerControllerTest {
     fun `restore rejects inactive states`() {
         val controller = TimerController(FakeTimeSource(0))
 
-        assertFalse(controller.restore(TimerState.Finished, 0))
         assertFalse(controller.restore(TimerState.Idle, 0))
         assertEquals(TimerState.Idle, controller.state.value)
     }

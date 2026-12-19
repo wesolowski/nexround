@@ -100,7 +100,6 @@ class WorkoutDraftTest {
 
         assertEquals("sandsack", workout.id)
         assertEquals("Sandsack", workout.name)
-        assertNull(workout.rounds)
         assertNull(workout.nameKey)
         assertEquals(listOf(120_000L, 30_000L), workout.phases.map { it.durationMs })
         assertEquals(listOf(PhaseType.WORK, PhaseType.REST), workout.phases.map { it.type })

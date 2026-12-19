@@ -3,7 +3,6 @@
     <string name="app_name" translatable="false">NexRound</string>
     <string name="timer_channel_name">Timer</string>
     <string name="timer_paused">Paused</string>
-    <string name="timer_finished">Finished</string>
     <string name="timer_countdown">Starting in %1$d s</string>
     <string name="timer_preparing">Preparing timer</string>
     <string name="workouts_title">Templates</string>
@@ -12,7 +11,6 @@
     <string name="action_resume">Resume</string>
     <string name="action_stop">Stop</string>
     <string name="timer_round">Round %1$d</string>
-    <string name="timer_round_of">Round %1$d / %2$d</string>
     <string name="timer_next">Next: %1$s</string>
     <string name="action_new_workout">New workout</string>
     <string name="action_edit">Edit</string>

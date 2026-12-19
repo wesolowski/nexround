@@ -20,12 +20,10 @@ class MainUiStateTest {
             Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK),
             Phase(name = "Pause", durationMs = 60_000, type = PhaseType.REST),
         ),
-        rounds = null,
     )
     private val hiit = Workout(
         name = "HIIT",
         phases = listOf(Phase(name = "Belastung", durationMs = 30_000, type = PhaseType.WORK)),
-        rounds = 8,
     )
     private val workouts = listOf(boxing, hiit)
 
@@ -112,14 +110,6 @@ class MainUiStateTest {
 
         assertEquals("Boxen", state.timer?.workoutName)
         assertEquals(TimerStatus.RUNNING, state.timer?.status)
-        assertTrue(state.handlesBack)
-    }
-
-    @Test
-    fun `finished timer of the selected workout handles back`() {
-        val state = MainUiState.resolve(workouts, selected = boxing, timerState = TimerState.Finished)
-
-        assertEquals(TimerStatus.FINISHED, state.timer?.status)
         assertTrue(state.handlesBack)
     }
 

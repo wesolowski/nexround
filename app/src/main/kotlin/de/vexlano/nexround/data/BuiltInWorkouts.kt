@@ -21,7 +21,6 @@ object BuiltInWorkouts {
             phase("preset-boxing-round", 180_000, PhaseType.WORK),
             phase("preset-boxing-rest", 60_000, PhaseType.REST),
         ),
-        rounds = null,
         nameKey = BOXING_KEY,
     )
 
@@ -34,7 +33,6 @@ object BuiltInWorkouts {
             phase("preset-hiit-work-2", 60_000, PhaseType.WORK),
             phase("preset-hiit-rest-2", 30_000, PhaseType.REST),
         ),
-        rounds = null,
         nameKey = HIIT_KEY,
     )
 

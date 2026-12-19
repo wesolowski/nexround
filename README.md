@@ -6,7 +6,7 @@ Boxing and interval timer for Android. No ads, no tracking, no account.
 
 - **Quick start**: the start screen holds up to 10 numbered steps, adjusted in 5-second steps. Steps at 0:00 are skipped, the sequence repeats until you stop. The setup can be saved as a template.
 - **Templates**: "Boxing" (3:00 round / 1:00 rest) and "HIIT" (0:30 / 0:30 / 1:00 / 0:30) are included. Every template, included or your own, can be copied, edited and deleted.
-- **Custom workouts**: any number of phases with duration and type (work, rest, preparation), in any order. Phase names are optional and only shown when set. Workouts run endlessly until you stop.
+- **Custom workouts**: any number of phases with duration and type (work or rest), in any order. Phase names are optional and only shown when set. Workouts run endlessly until you stop.
 - **Start countdown**: lead-in time to put your gloves on, 5–30 seconds or off, set per workout. A countdown sound runs through the last three seconds, optionally also before every phase change, with its own volume.
 - **Gong on every phase change**, even with the screen off. Sounds play at media volume next to your music, which is neither stopped nor lowered.
 - **Keeps running in the background**: timer with notification; the screen stays on during a workout.

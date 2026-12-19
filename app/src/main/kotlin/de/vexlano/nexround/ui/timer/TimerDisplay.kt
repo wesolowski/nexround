@@ -4,7 +4,7 @@ import de.vexlano.nexround.domain.TimeFormat
 import de.vexlano.nexround.domain.TimerState
 import de.vexlano.nexround.domain.Workout
 
-enum class TimerStatus { IDLE, COUNTDOWN, RUNNING, PAUSED, FINISHED }
+enum class TimerStatus { IDLE, COUNTDOWN, RUNNING, PAUSED }
 
 /**
  * Everything the timer screen renders, derived from a [TimerState] by [of].
@@ -18,7 +18,6 @@ data class TimerDisplay(
     val phaseName: String?,
     val timeText: String,
     val round: Int?,
-    val totalRounds: Int?,
     val nextPhaseName: String?,
     val countdownSeconds: Int?,
     val isActive: Boolean,
@@ -34,7 +33,7 @@ data class TimerDisplay(
     companion object {
 
         /**
-         * Maps [state] to a display model. [selected] is shown while idle or finished;
+         * Maps [state] to a display model. [selected] is shown while idle;
          * an active [state] always shows its own workout. The round counter is hidden unless [showRounds].
          * The workout is titled like in the list (see [Workout.titleWith]).
          */
@@ -45,7 +44,6 @@ data class TimerDisplay(
                 phaseName = selected.phases[0].label,
                 timeText = TimeFormat.clock(selected.phases[0].durationMs),
                 round = null,
-                totalRounds = selected.rounds,
                 nextPhaseName = null,
                 countdownSeconds = null,
                 isActive = state.isActive,
@@ -57,7 +55,6 @@ data class TimerDisplay(
                 phaseName = null,
                 timeText = TimeFormat.clock(state.workout.phases[0].durationMs),
                 round = null,
-                totalRounds = state.workout.rounds,
                 nextPhaseName = state.workout.phases[0].label,
                 countdownSeconds = state.remainingSeconds.toInt(),
                 isActive = state.isActive,
@@ -66,18 +63,6 @@ data class TimerDisplay(
             is TimerState.Running -> running(state, TimerStatus.RUNNING, showRounds, builtInName)
 
             is TimerState.Paused -> running(state.snapshot, TimerStatus.PAUSED, showRounds, builtInName)
-
-            TimerState.Finished -> TimerDisplay(
-                workoutName = selected.titleWith(builtInName),
-                status = TimerStatus.FINISHED,
-                phaseName = null,
-                timeText = TimeFormat.clock(0),
-                round = null,
-                totalRounds = selected.rounds,
-                nextPhaseName = null,
-                countdownSeconds = null,
-                isActive = state.isActive,
-            )
         }
 
         private fun running(state: TimerState.Running, status: TimerStatus, showRounds: Boolean, builtInName: (String) -> String?) = TimerDisplay(
@@ -86,8 +71,7 @@ data class TimerDisplay(
             phaseName = state.currentPhase.label,
             timeText = TimeFormat.clock(state.remainingMs),
             round = state.currentRound.takeIf { showRounds },
-            totalRounds = state.workout.rounds,
-            nextPhaseName = state.nextPhase?.label,
+            nextPhaseName = state.nextPhase.label,
             countdownSeconds = null,
             isActive = state.isActive,
         )

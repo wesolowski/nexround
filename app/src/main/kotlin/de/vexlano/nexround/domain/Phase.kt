@@ -2,7 +2,7 @@ package de.vexlano.nexround.domain
 
 import java.util.UUID
 
-enum class PhaseType { WORK, REST, PREP }
+enum class PhaseType { WORK, REST }
 
 /** One timed segment of a workout. A blank [name] means the phase is unnamed and shows no text. */
 data class Phase(

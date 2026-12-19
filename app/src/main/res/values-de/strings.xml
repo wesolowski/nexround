@@ -2,7 +2,6 @@
 <resources>
     <string name="timer_channel_name">Timer</string>
     <string name="timer_paused">Pausiert</string>
-    <string name="timer_finished">Fertig</string>
     <string name="timer_countdown">Start in %1$d s</string>
     <string name="timer_preparing">Timer wird vorbereitet</string>
     <string name="workouts_title">Vorlagen</string>
@@ -11,7 +10,6 @@
     <string name="action_resume">Weiter</string>
     <string name="action_stop">Stopp</string>
     <string name="timer_round">Runde %1$d</string>
-    <string name="timer_round_of">Runde %1$d / %2$d</string>
     <string name="timer_next">Nächste: %1$s</string>
     <string name="action_new_workout">Neues Workout</string>
     <string name="action_edit">Bearbeiten</string>

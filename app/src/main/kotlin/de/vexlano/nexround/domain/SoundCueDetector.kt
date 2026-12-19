@@ -29,13 +29,13 @@ object SoundCueDetector {
 
         is TimerState.Countdown -> if (reachesCountdownCue(previous, current)) listOf(SoundCue.StartCountdown) else emptyList()
 
-        is TimerState.Paused, TimerState.Idle, TimerState.Finished -> emptyList()
+        is TimerState.Paused, TimerState.Idle -> emptyList()
     }
 
     private fun entersNewPhase(previous: TimerState, current: TimerState.Running): Boolean = when (previous) {
         TimerState.Idle, is TimerState.Countdown -> true
         is TimerState.Running -> !previous.isSamePhaseAs(current)
-        is TimerState.Paused, TimerState.Finished -> false
+        is TimerState.Paused -> false
     }
 
     private fun reachesPhaseCountdownCue(previous: TimerState, current: TimerState.Running): Boolean = previous is TimerState.Running &&

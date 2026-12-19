@@ -32,7 +32,6 @@ class WorkoutRepositoryTest {
         id = id,
         name = name,
         phases = listOf(Phase(id = "$id-round", name = "Runde", durationMs = 5_000, type = PhaseType.WORK)),
-        rounds = null,
     )
 
     @Test

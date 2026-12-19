@@ -19,7 +19,6 @@ class SnapshotPersistPolicyTest {
             Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK),
             Phase(name = "Pause", durationMs = 60_000, type = PhaseType.REST),
         ),
-        rounds = null,
     )
 
     private fun running(round: Int, phase: Int, remainingMs: Long) = TimerState.Running(workout, round, phase, remainingMs)
@@ -55,7 +54,6 @@ class SnapshotPersistPolicyTest {
         assertFalse(SnapshotPersistPolicy.shouldPersist(TimerState.Idle, active))
         assertFalse(SnapshotPersistPolicy.shouldPersist(TimerState.Paused(active), active))
         assertFalse(SnapshotPersistPolicy.shouldPersist(active, TimerState.Paused(active)))
-        assertFalse(SnapshotPersistPolicy.shouldPersist(active, TimerState.Finished))
         assertFalse(SnapshotPersistPolicy.shouldPersist(active, TimerState.Idle))
     }
 

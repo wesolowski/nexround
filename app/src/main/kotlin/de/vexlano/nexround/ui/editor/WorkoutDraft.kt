@@ -32,7 +32,7 @@ data class WorkoutDraft(
     fun validate(): EditorError? = when {
         phases.isEmpty() -> EditorError.NO_PHASES
         phases.any { durationMsOf(it) == null } -> EditorError.DURATION_INVALID
-        phases.sumOf { durationMsOf(it) ?: 0L } > Workout.MAX_TOTAL_DURATION_MS -> EditorError.TOO_LONG
+        phases.sumOf { durationMsOf(it) ?: 0L } > Workout.MAX_ROUND_DURATION_MS -> EditorError.TOO_LONG
         else -> null
     }
 
@@ -51,7 +51,6 @@ data class WorkoutDraft(
                     type = it.type,
                 )
             },
-            rounds = null,
             nameKey = nameKey?.takeIf { name.trim() == shownName.trim() },
             countdownSeconds = countdownSeconds,
         )
@@ -135,7 +134,7 @@ data class WorkoutDraft(
 
         private fun defaultPhase(type: PhaseType) = when (type) {
             PhaseType.REST -> PhaseDraft(name = "", minutes = "1", seconds = "00", type = type)
-            PhaseType.WORK, PhaseType.PREP -> PhaseDraft(name = "", minutes = "3", seconds = "00", type = type)
+            PhaseType.WORK -> PhaseDraft(name = "", minutes = "3", seconds = "00", type = type)
         }
     }
 }

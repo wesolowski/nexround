@@ -22,7 +22,7 @@ data class MainUiState(
 ) {
     /**
      * Back is handled by the app whenever the timer is shown: it returns to the list
-     * when idle or finished and is swallowed while a workout is in progress.
+     * when idle and is swallowed while a workout is in progress.
      */
     val handlesBack: Boolean get() = timer != null
 

@@ -12,7 +12,6 @@ class BuiltInWorkoutsTest {
         val boxing = BuiltInWorkouts.boxing
 
         assertEquals("Boxing", boxing.name)
-        assertEquals(null, boxing.rounds)
         assertEquals(BuiltInWorkouts.BOXING_KEY, boxing.nameKey)
         assertEquals(
             listOf(180_000L to PhaseType.WORK, 60_000L to PhaseType.REST),
@@ -25,7 +24,6 @@ class BuiltInWorkoutsTest {
         val hiit = BuiltInWorkouts.hiit
 
         assertEquals("HIIT", hiit.name)
-        assertEquals(null, hiit.rounds)
         assertEquals(BuiltInWorkouts.HIIT_KEY, hiit.nameKey)
         assertEquals(
             listOf(

@@ -16,7 +16,6 @@ class LocaleRefreshPolicyTest {
             Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK),
             Phase(name = "Pause", durationMs = 60_000, type = PhaseType.REST),
         ),
-        rounds = null,
     )
 
     private val running = TimerState.Running(workout, 1, 0, 10_000)
@@ -44,10 +43,9 @@ class LocaleRefreshPolicyTest {
     }
 
     @Test
-    fun `refreshes when the timer starts, leaves the lead-in or finishes`() {
+    fun `refreshes when the timer starts or leaves the lead-in`() {
         assertTrue(LocaleRefreshPolicy.shouldRefresh(TimerState.Idle, TimerState.Countdown(workout, 3_000)))
         assertTrue(LocaleRefreshPolicy.shouldRefresh(TimerState.Countdown(workout, 100), running))
-        assertTrue(LocaleRefreshPolicy.shouldRefresh(running, TimerState.Finished))
     }
 
     @Test

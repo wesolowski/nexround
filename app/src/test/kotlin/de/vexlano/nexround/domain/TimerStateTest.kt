@@ -10,7 +10,7 @@ class TimerStateTest {
 
     private val round = Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK)
     private val rest = Phase(name = "Pause", durationMs = 60_000, type = PhaseType.REST)
-    private val boxing = Workout(name = "Boxen", phases = listOf(round, rest), rounds = null)
+    private val boxing = Workout(name = "Boxen", phases = listOf(round, rest))
     private val running = TimerState.Running(boxing, 1, 0, 10_000)
 
     @Test
@@ -19,7 +19,6 @@ class TimerStateTest {
         assertEquals(boxing, running.activeWorkout)
         assertEquals(boxing, TimerState.Paused(running).activeWorkout)
         assertNull(TimerState.Idle.activeWorkout)
-        assertNull(TimerState.Finished.activeWorkout)
     }
 
     @Test
@@ -28,7 +27,6 @@ class TimerStateTest {
         assertTrue(running.isActive)
         assertTrue(TimerState.Paused(running).isActive)
         assertFalse(TimerState.Idle.isActive)
-        assertFalse(TimerState.Finished.isActive)
     }
 
     @Test
@@ -37,7 +35,6 @@ class TimerStateTest {
         assertTrue(running.isCounting)
         assertFalse(TimerState.Paused(running).isCounting)
         assertFalse(TimerState.Idle.isCounting)
-        assertFalse(TimerState.Finished.isCounting)
     }
 
     @Test

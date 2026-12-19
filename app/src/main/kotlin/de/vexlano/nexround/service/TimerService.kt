@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
  * Started + bound foreground service that hosts a [TimerController] and drives
  * it once per [TICK_INTERVAL_MS]. Being *started* (not merely bound) keeps it
  * alive after the last client unbinds — e.g. when the screen locks — so the
- * workout keeps running in the background until it finishes or is reset.
+ * workout keeps running in the background until it is reset.
  *
  * Elapsed time comes from the monotonic [SystemClock.elapsedRealtime], which
  * counts through deep sleep, so a Doze gap is recovered as a single large delta.
@@ -151,16 +151,8 @@ class TimerService : Service() {
         }
         when (ServiceStartPolicy.afterRestore(controller.state.value, isStarted)) {
             RestoreAction.PROMOTE_AND_RUN -> if (enterForeground()) startLoop()
-
             RestoreAction.PROMOTE -> enterForeground()
-
-            RestoreAction.FINISH -> {
-                clearSnapshot()
-                finishAndStop()
-            }
-
             RestoreAction.STOP -> finishAndStop()
-
             RestoreAction.NONE -> Unit
         }
     }
@@ -310,11 +302,6 @@ class TimerService : Service() {
             while (isActive) {
                 delay(TICK_INTERVAL_MS)
                 controller.tick()
-                if (controller.state.value is TimerState.Finished) {
-                    clearSnapshot()
-                    finishAndStop()
-                    break
-                }
             }
         }
     }
@@ -352,7 +339,6 @@ class TimerService : Service() {
         is TimerState.Countdown -> localizedString(R.string.timer_countdown, state.remainingSeconds)
         is TimerState.Running -> listOfNotNull(state.currentPhase.label, TimeFormat.clock(state.remainingMs)).joinToString(" · ")
         is TimerState.Paused -> localizedString(R.string.timer_paused)
-        TimerState.Finished -> localizedString(R.string.timer_finished)
         TimerState.Idle -> localizedString(R.string.timer_preparing)
     }
 

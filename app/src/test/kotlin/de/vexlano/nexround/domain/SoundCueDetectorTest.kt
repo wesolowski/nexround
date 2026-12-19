@@ -16,7 +16,6 @@ class SoundCueDetectorTest {
             Phase(name = "Runde", durationMs = 180_000, type = PhaseType.WORK),
             Phase(name = "Pause", durationMs = 60_000, type = PhaseType.REST),
         ),
-        rounds = null,
     )
 
     private fun running(round: Int = 1, phase: Int = 0, remainingMs: Long = 10_000) = Running(workout, round, phase, remainingMs)
@@ -126,12 +125,6 @@ class SoundCueDetectorTest {
     }
 
     @Test
-    fun `finishing stays silent`() {
-        assertEquals(emptyList(), SoundCueDetector.detect(running(), TimerState.Finished))
-        assertEquals(emptyList(), SoundCueDetector.detect(Paused(running()), TimerState.Finished))
-    }
-
-    @Test
     fun `unchanged state stays silent`() {
         val state = running()
         assertEquals(emptyList(), SoundCueDetector.detect(state, state))
@@ -178,7 +171,6 @@ class SoundCueDetectorTest {
                 Phase(name = "Runde", durationMs = 2_000, type = PhaseType.WORK),
                 Phase(name = "Pause", durationMs = 2_000, type = PhaseType.REST),
             ),
-            rounds = null,
         )
         val cues = (2_000L downTo 100L step 100L).flatMap { remainingMs ->
             SoundCueDetector.detect(Running(short, 1, 0, remainingMs), Running(short, 1, 0, remainingMs - 100), true)
@@ -194,7 +186,6 @@ class SoundCueDetectorTest {
                 Phase(name = "Runde", durationMs = 3_000, type = PhaseType.WORK),
                 Phase(name = "Pause", durationMs = 3_000, type = PhaseType.REST),
             ),
-            rounds = null,
         )
         assertEquals(listOf(PhaseChange), SoundCueDetector.detect(Running(exact, 1, 0, 100), Running(exact, 1, 1, 3_000), true))
         assertEquals(emptyList(), SoundCueDetector.detect(Running(exact, 1, 1, 3_000), Running(exact, 1, 1, 2_900), true))

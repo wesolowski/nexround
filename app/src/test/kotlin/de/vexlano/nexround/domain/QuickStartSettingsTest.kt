@@ -15,7 +15,6 @@ class QuickStartSettingsTest {
         val workout = QuickStartSettings(phaseSeconds = listOf(30, 30, 60, 30), countdownSeconds = 10).toWorkout()
 
         assertNotNull(workout)
-        assertNull(workout.rounds)
         assertNull(workout.label)
         assertEquals(listOf(30_000L, 30_000L, 60_000L, 30_000L), workout.phases.map { it.durationMs })
         assertEquals(10, workout.countdownSeconds)
