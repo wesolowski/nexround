@@ -18,22 +18,6 @@ class TimerDisplayTest {
     private val finite = Workout(name = "Sparring", phases = listOf(round, rest), rounds = 3)
 
     @Test
-    fun `formats remaining time as minutes and zero padded seconds`() {
-        assertEquals("3:00", TimerDisplay.formatTime(180_000))
-        assertEquals("0:05", TimerDisplay.formatTime(5_000))
-        assertEquals("0:00", TimerDisplay.formatTime(0))
-        assertEquals("12:34", TimerDisplay.formatTime(754_000))
-        assertEquals("240:00", TimerDisplay.formatTime(4 * 60 * 60 * 1_000L))
-    }
-
-    @Test
-    fun `rounds partial seconds up so zero only shows at the very end`() {
-        assertEquals("3:00", TimerDisplay.formatTime(179_001))
-        assertEquals("2:59", TimerDisplay.formatTime(179_000))
-        assertEquals("0:01", TimerDisplay.formatTime(1))
-    }
-
-    @Test
     fun `idle shows the selected workout ready to start with its first phase`() {
         val display = TimerDisplay.of(boxing, TimerState.Idle)
 
@@ -153,6 +137,27 @@ class TimerDisplayTest {
     }
 
     @Test
+    fun `unnamed workout is titled by its phase times like in the list in every state`() {
+        val unnamed = boxing.copy(name = " ")
+        val running = TimerState.Running(unnamed, 1, 0, 90_000)
+
+        listOf(
+            TimerDisplay.of(unnamed, TimerState.Idle),
+            TimerDisplay.of(unnamed, TimerState.Countdown(unnamed, 3_000)),
+            TimerDisplay.of(unnamed, running),
+            TimerDisplay.of(unnamed, TimerState.Paused(running)),
+            TimerDisplay.of(unnamed, TimerState.Finished),
+        ).forEach { assertEquals("3:00 / 1:00", it.workoutName) }
+    }
+
+    @Test
+    fun `remaining time rounds partial seconds up`() {
+        val display = TimerDisplay.of(boxing, TimerState.Running(boxing, 1, 0, 179_001))
+
+        assertEquals("3:00", display.timeText)
+    }
+
+    @Test
     fun `named phase is shown even when its neighbour is unnamed`() {
         val mixed = Workout(name = "Mix", phases = listOf(round.copy(name = " Sprint "), rest.copy(name = "")), rounds = null)
 
@@ -169,17 +174,6 @@ class TimerDisplayTest {
         assertNull(TimerDisplay.of(finite, running, showRounds = false).round)
         assertNull(TimerDisplay.of(finite, TimerState.Paused(running), showRounds = false).round)
         assertEquals(2, TimerDisplay.of(finite, running, showRounds = true).round)
-    }
-
-    @Test
-    fun `active workout is only known while counting down, running or paused`() {
-        val running = TimerState.Running(boxing, 1, 0, 10_000)
-
-        assertEquals(boxing, TimerDisplay.activeWorkout(TimerState.Countdown(boxing, 1_000)))
-        assertEquals(boxing, TimerDisplay.activeWorkout(running))
-        assertEquals(boxing, TimerDisplay.activeWorkout(TimerState.Paused(running)))
-        assertNull(TimerDisplay.activeWorkout(TimerState.Idle))
-        assertNull(TimerDisplay.activeWorkout(TimerState.Finished))
     }
 
     @Test

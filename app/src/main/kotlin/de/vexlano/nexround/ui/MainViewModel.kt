@@ -14,7 +14,6 @@ import de.vexlano.nexround.data.appDataStore
 import de.vexlano.nexround.domain.TimerState
 import de.vexlano.nexround.domain.Workout
 import de.vexlano.nexround.service.TimerService
-import de.vexlano.nexround.ui.timer.TimerDisplay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -56,7 +55,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val timerState = service
         .flatMapLatest { it?.state ?: flowOf(TimerState.Idle) }
-        .onEach { state -> TimerDisplay.activeWorkout(state)?.let { selected.value = it } }
+        .onEach { state -> state.activeWorkout?.let { selected.value = it } }
 
     private val timerOptions = combine(settingsRepository.showRounds, settingsRepository.timerTextSize, ::Pair)
 

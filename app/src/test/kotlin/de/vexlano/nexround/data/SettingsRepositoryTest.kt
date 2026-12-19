@@ -4,6 +4,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import de.vexlano.nexround.domain.QuickStartSettings
+import de.vexlano.nexround.domain.Workout
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -219,7 +221,7 @@ class SettingsRepositoryTest {
     fun `an unreadable store yields the default settings`() = runBlocking {
         val unreadable = SettingsRepository(UnreadableDataStore())
 
-        assertEquals(SettingsRepository.DEFAULT_COUNTDOWN_SECONDS, unreadable.countdownSeconds.first())
+        assertEquals(Workout.DEFAULT_COUNTDOWN_SECONDS, unreadable.countdownSeconds.first())
         assertEquals(SettingsRepository.DEFAULT_SHOW_ROUNDS, unreadable.showRounds.first())
         assertEquals(SettingsRepository.DEFAULT_COUNTDOWN_BEFORE_EACH_PHASE, unreadable.countdownBeforeEachPhase.first())
         assertEquals(SettingsRepository.DEFAULT_TIMER_TEXT_SIZE, unreadable.timerTextSize.first())

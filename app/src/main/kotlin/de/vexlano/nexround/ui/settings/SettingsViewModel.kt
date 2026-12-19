@@ -28,17 +28,12 @@ data class SettingsUiState(
 ) {
 
     companion object {
-        private const val COUNTDOWN_STEP = 5
-
         /** Step of the countdown cue volume slider in percent. */
         const val CUE_VOLUME_STEP = 10
 
         /** Number of positions between both ends of the countdown cue volume slider. */
         val CUE_VOLUME_SLIDER_STEPS: Int =
             (SettingsRepository.CUE_VOLUME_RANGE.last - SettingsRepository.CUE_VOLUME_RANGE.first) / CUE_VOLUME_STEP - 1
-
-        /** "Off" followed by the valid countdown values in steps of five seconds. */
-        val COUNTDOWN_OPTIONS: List<Int> = listOf(SettingsRepository.COUNTDOWN_OFF) + SettingsRepository.COUNTDOWN_RANGE.step(COUNTDOWN_STEP)
     }
 }
 

@@ -1,6 +1,5 @@
 package de.vexlano.nexround.ui.editor
 
-import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.domain.PhaseType
 import de.vexlano.nexround.domain.Workout
 import kotlinx.coroutines.CoroutineScope
@@ -21,7 +20,7 @@ data class EditorState(val draft: WorkoutDraft, val error: EditorError? = null)
  */
 class WorkoutEditor(
     private val scope: CoroutineScope,
-    private val defaultCountdownSeconds: () -> Int = { SettingsRepository.DEFAULT_COUNTDOWN_SECONDS },
+    private val defaultCountdownSeconds: () -> Int = { Workout.DEFAULT_COUNTDOWN_SECONDS },
     private val shownNameOf: (Workout) -> String = Workout::name,
     private val saveWorkout: suspend (Workout) -> Unit,
 ) {

@@ -9,11 +9,14 @@ import de.vexlano.nexround.domain.TimerState
  */
 object LocaleRefreshPolicy {
 
-    /** `true` when [current] is a different kind of state than [previous] or a running timer entered another phase. */
+    /**
+     * `true` when [current] is a different kind of state than [previous] or a running timer entered another phase.
+     * Unlike the sound cues, a pause, a resume or the end of the timer also refreshes, because each changes the notification text.
+     */
     fun shouldRefresh(previous: TimerState, current: TimerState): Boolean {
         if (previous::class != current::class) return true
         if (previous is TimerState.Running && current is TimerState.Running) {
-            return previous.currentRound != current.currentRound || previous.currentPhaseIndex != current.currentPhaseIndex
+            return !previous.isSamePhaseAs(current)
         }
         return false
     }

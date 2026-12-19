@@ -4,6 +4,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class WorkoutTest {
 
@@ -62,6 +63,32 @@ class WorkoutTest {
         val own = Workout(name = "Sandsack", phases = listOf(phase("X", 5_000)), rounds = null)
 
         assertEquals("Sandsack", own.labelWith { "Boxing" })
+    }
+
+    @Test
+    fun `title is the label when the workout is named`() {
+        val template = Workout(name = "Boxen", phases = listOf(phase("X", 5_000)), rounds = null, nameKey = "boxing")
+
+        assertEquals("Boxing", template.titleWith { "Boxing" })
+        assertEquals("Boxen", template.titleWith { null })
+    }
+
+    @Test
+    fun `unnamed workout is titled by its phase times`() {
+        val unnamed = Workout(name = " ", phases = listOf(phase("Runde", 180_000), phase("", 60_000)), rounds = null)
+
+        assertEquals("3:00 / 1:00", unnamed.titleWith { null })
+    }
+
+    @Test
+    fun `default countdown is a valid countdown`() {
+        assertTrue(Workout.isValidCountdown(Workout.DEFAULT_COUNTDOWN_SECONDS))
+    }
+
+    @Test
+    fun `requireValidCountdown accepts valid values and rejects the rest`() {
+        listOf(0, 5, 30).forEach { Workout.requireValidCountdown(it) }
+        listOf(-1, 4, 31).forEach { assertFailsWith<IllegalArgumentException> { Workout.requireValidCountdown(it) } }
     }
 
     @Test

@@ -1,6 +1,7 @@
 package de.vexlano.nexround.ui
 
 import de.vexlano.nexround.data.TimerTextSize
+import de.vexlano.nexround.domain.TimeFormat
 import de.vexlano.nexround.domain.TimerState
 import de.vexlano.nexround.domain.Workout
 import de.vexlano.nexround.ui.timer.TimerDisplay
@@ -30,7 +31,7 @@ data class MainUiState(
         /**
          * Shows the timer of the active workout, else of [selected], else the template list
          * when [showTemplates], else the quick start. The round counter is hidden unless [showRounds].
-         * Unrenamed delivered templates are titled with the name [builtInName] finds for their key, in the list and on the timer.
+         * Workouts are titled the same in the list and on the timer, by [Workout.titleWith] with [builtInName].
          */
         fun resolve(
             workouts: List<Workout>,
@@ -41,20 +42,17 @@ data class MainUiState(
             timerTextSize: TimerTextSize = TimerTextSize.NORMAL,
             builtInName: (String) -> String? = { null },
         ): MainUiState {
-            val shown = TimerDisplay.activeWorkout(timerState) ?: selected
+            val shown = timerState.activeWorkout ?: selected
             return MainUiState(
-                workouts = workouts.map { WorkoutListItem(it, titleOf(it, builtInName), summaryOf(it)) },
+                workouts = workouts.map { WorkoutListItem(it, it.titleWith(builtInName), summaryOf(it)) },
                 timer = shown?.let { TimerDisplay.of(it, timerState, showRounds, builtInName) },
                 showTemplates = showTemplates,
                 timerTextSize = timerTextSize,
             )
         }
 
-        /** The name of [workout] (see [Workout.labelWith]), or its phase times like "3:00 / 1:00" when it is unnamed. */
-        fun titleOf(workout: Workout, builtInName: (String) -> String? = { null }): String = workout.labelWith(builtInName) ?: workout.phases.joinToString(" / ") { TimerDisplay.formatTime(it.durationMs) }
-
         private fun summaryOf(workout: Workout): String = workout.phases.joinToString(" · ") { phase ->
-            listOfNotNull(phase.label, TimerDisplay.formatTime(phase.durationMs)).joinToString(" ")
+            listOfNotNull(phase.label, TimeFormat.clock(phase.durationMs)).joinToString(" ")
         }
     }
 }

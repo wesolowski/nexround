@@ -18,7 +18,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     private val workoutRepository = WorkoutRepository(application.appDataStore)
     private val defaultCountdownSeconds = SettingsRepository(application.appDataStore).countdownSeconds
-        .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.DEFAULT_COUNTDOWN_SECONDS)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Workout.DEFAULT_COUNTDOWN_SECONDS)
 
     val editor = WorkoutEditor(viewModelScope, defaultCountdownSeconds::value, { it.labelWith(BuiltInNames.resolver(application)).orEmpty() }, workoutRepository::save)
 
