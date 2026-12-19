@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
@@ -31,15 +32,21 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.vexlano.nexround.R
+import de.vexlano.nexround.data.TimerTextSize
 import de.vexlano.nexround.ui.BackButton
 
-/** Timer for one workout, readable from a distance, on a plain grey background while active. Renders [display] only; the back arrow calls [onBack]. */
+/**
+ * Timer for one workout, readable from a distance, on a plain grey background while active. Renders [display] only;
+ * the remaining time is drawn in [textSize]. The back arrow calls [onBack].
+ */
 @Composable
 fun TimerScreen(
     display: TimerDisplay,
+    textSize: TimerTextSize,
     onStart: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -70,13 +77,7 @@ fun TimerScreen(
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
-            Text(
-                text = display.countdownSeconds?.toString() ?: display.timeText,
-                fontSize = if (display.countdownSeconds != null) 180.sp else 100.sp,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
-                maxLines = 1,
-            )
+            RemainingTime(display, textSize)
             display.round?.let { round ->
                 Text(
                     text = display.totalRounds?.let { stringResource(R.string.timer_round_of, round, it) }
@@ -95,6 +96,39 @@ fun TimerScreen(
             Controls(display, onStart, onPause, onResume, onStop)
         }
     }
+}
+
+/**
+ * [TimerTextSize.NORMAL] keeps the fixed original sizes. Larger sizes grow up to their maximum and shrink to the
+ * available width, never below the normal size, so the time stays on one line.
+ */
+@Composable
+private fun RemainingTime(display: TimerDisplay, textSize: TimerTextSize) {
+    val isCountdown = display.countdownSeconds != null
+    val normalSize = if (isCountdown) RemainingTimeFontSize.COUNTDOWN_NORMAL else RemainingTimeFontSize.TIME_NORMAL
+    val style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum")
+    val maxSize = when (textSize) {
+        TimerTextSize.NORMAL -> null
+        TimerTextSize.LARGE -> if (isCountdown) RemainingTimeFontSize.COUNTDOWN_LARGE else RemainingTimeFontSize.TIME_LARGE
+        TimerTextSize.EXTRA_LARGE -> if (isCountdown) RemainingTimeFontSize.COUNTDOWN_EXTRA_LARGE else RemainingTimeFontSize.TIME_EXTRA_LARGE
+    }
+    Text(
+        text = display.countdownSeconds?.toString() ?: display.timeText,
+        fontSize = normalSize,
+        fontWeight = FontWeight.Bold,
+        style = if (maxSize == null) style else style.copy(lineHeight = TextUnit.Unspecified),
+        maxLines = 1,
+        autoSize = maxSize?.let { TextAutoSize.StepBased(minFontSize = normalSize, maxFontSize = it) },
+    )
+}
+
+private object RemainingTimeFontSize {
+    val TIME_NORMAL = 100.sp
+    val TIME_LARGE = 120.sp
+    val TIME_EXTRA_LARGE = 200.sp
+    val COUNTDOWN_NORMAL = 180.sp
+    val COUNTDOWN_LARGE = 230.sp
+    val COUNTDOWN_EXTRA_LARGE = 280.sp
 }
 
 @Composable

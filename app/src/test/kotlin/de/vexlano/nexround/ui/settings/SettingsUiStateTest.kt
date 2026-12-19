@@ -1,6 +1,7 @@
 package de.vexlano.nexround.ui.settings
 
 import de.vexlano.nexround.data.SettingsRepository
+import de.vexlano.nexround.data.TimerTextSize
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -15,5 +16,10 @@ class SettingsUiStateTest {
     @Test
     fun `every countdown option can be stored`() {
         assertTrue(SettingsUiState.COUNTDOWN_OPTIONS.all { SettingsRepository.isValidCountdown(it) })
+    }
+
+    @Test
+    fun `timer text size defaults to normal`() {
+        assertEquals(TimerTextSize.NORMAL, SettingsUiState(countdownSeconds = 5).timerTextSize)
     }
 }

@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
@@ -21,19 +23,24 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import de.vexlano.nexround.R
 import de.vexlano.nexround.data.SettingsRepository
+import de.vexlano.nexround.data.TimerTextSize
 import de.vexlano.nexround.ui.BackButton
 
-/** Settings: default start countdown for new workouts and the quick start (off or 5 to 30 seconds), round counter on or off, countdown cue before each phase change on or off. */
+/** Settings: default start countdown for new workouts and the quick start (off or 5 to 30 seconds), round counter on or off, countdown cue before each phase change on or off, size of the remaining time on the timer screen. */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
     onCountdown: (Int) -> Unit,
     onShowRounds: (Boolean) -> Unit,
     onCountdownBeforeEachPhase: (Boolean) -> Unit,
+    onTimerTextSize: (TimerTextSize) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BackButton(onBack = onClose)
             Text(
@@ -96,5 +103,30 @@ fun SettingsScreen(
             )
             Switch(checked = state.countdownBeforeEachPhase, onCheckedChange = null)
         }
+        Text(text = stringResource(R.string.settings_timer_text_size), style = MaterialTheme.typography.titleMedium)
+        Column(modifier = Modifier.selectableGroup()) {
+            TimerTextSize.entries.forEach { size ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectable(
+                            selected = size == state.timerTextSize,
+                            onClick = { onTimerTextSize(size) },
+                            role = Role.RadioButton,
+                        )
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = size == state.timerTextSize, onClick = null)
+                    Text(text = stringResource(labelOf(size)), modifier = Modifier.padding(start = 16.dp))
+                }
+            }
+        }
     }
+}
+
+private fun labelOf(size: TimerTextSize): Int = when (size) {
+    TimerTextSize.NORMAL -> R.string.settings_timer_text_size_normal
+    TimerTextSize.LARGE -> R.string.settings_timer_text_size_large
+    TimerTextSize.EXTRA_LARGE -> R.string.settings_timer_text_size_extra_large
 }

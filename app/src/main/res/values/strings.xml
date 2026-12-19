@@ -45,6 +45,10 @@
     <string name="settings_countdown_seconds">%1$d s</string>
     <string name="settings_show_rounds">Rundenanzeige</string>
     <string name="settings_countdown_before_each_phase">Countdown-Ton vor jedem Wechsel</string>
+    <string name="settings_timer_text_size">Timer-Größe</string>
+    <string name="settings_timer_text_size_normal">Normal</string>
+    <string name="settings_timer_text_size_large">Groß</string>
+    <string name="settings_timer_text_size_extra_large">Sehr groß</string>
     <string name="quick_start_title">Schnellstart</string>
     <string name="action_load_template">Vorlage laden</string>
     <string name="action_save_as_template">Als Vorlage speichern</string>

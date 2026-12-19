@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
                 onCountdown = settingsViewModel::setCountdownSeconds,
                 onShowRounds = settingsViewModel::setShowRounds,
                 onCountdownBeforeEachPhase = settingsViewModel::setCountdownBeforeEachPhase,
+                onTimerTextSize = settingsViewModel::setTimerTextSize,
                 onCloseSettings = settingsViewModel::close,
                 onStepPhase = quickStartViewModel::stepPhase,
                 onAddPhase = quickStartViewModel::addPhase,
