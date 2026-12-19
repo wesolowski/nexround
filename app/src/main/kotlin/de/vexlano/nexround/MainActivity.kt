@@ -29,10 +29,10 @@ import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
-    private val viewModel: MainViewModel by viewModels()
-    private val editorViewModel: EditorViewModel by viewModels()
-    private val settingsViewModel: SettingsViewModel by viewModels()
-    private val quickStartViewModel: QuickStartViewModel by viewModels()
+    private val viewModel: MainViewModel by viewModels { MainViewModel.Factory }
+    private val editorViewModel: EditorViewModel by viewModels { EditorViewModel.Factory }
+    private val settingsViewModel: SettingsViewModel by viewModels { SettingsViewModel.Factory }
+    private val quickStartViewModel: QuickStartViewModel by viewModels { QuickStartViewModel.Factory }
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.start()

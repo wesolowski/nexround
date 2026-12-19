@@ -1,18 +1,18 @@
 package de.vexlano.nexround.ui
 
-import android.app.Application
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
-import android.content.ServiceConnection
-import android.os.IBinder
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import de.vexlano.nexround.appContainer
 import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.data.WorkoutRepository
-import de.vexlano.nexround.data.appDataStore
 import de.vexlano.nexround.domain.TimerState
 import de.vexlano.nexround.domain.Workout
+import de.vexlano.nexround.service.BoundTimerConnection
+import de.vexlano.nexround.service.TimerConnection
 import de.vexlano.nexround.service.TimerService
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,30 +28,24 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * Binds to [TimerService] for its whole lifetime and exposes the screen state.
- * The service is started as a foreground service by [TimerService.start], so a
- * running workout outlives this binding.
+ * Holds the [connection] to [TimerService] for its whole lifetime and exposes the screen state.
+ * The service is started as a foreground service when a workout starts, so a
+ * running workout outlives this binding. Template names are looked up through
+ * the resolver [builtInNames] creates for the current app language.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class MainViewModel(application: Application) : AndroidViewModel(application) {
+class MainViewModel(
+    private val workoutRepository: WorkoutRepository,
+    private val settingsRepository: SettingsRepository,
+    private val connection: TimerConnection,
+    builtInNames: () -> (String) -> String?,
+) : ViewModel() {
 
-    private val workoutRepository = WorkoutRepository(application.appDataStore)
-    private val settingsRepository = SettingsRepository(application.appDataStore)
-    private val service = MutableStateFlow<TimerService?>(null)
+    private val service = connection.controls
     private val selected = MutableStateFlow<Workout?>(null)
     private val templates = MutableStateFlow(false)
     private val language = MutableStateFlow("")
-    private val builtInName = BuiltInNames.perLanguage(language) { BuiltInNames.resolver(application) }
-
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-            service.value = (binder as TimerService.LocalBinder).service
-        }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            service.value = null
-        }
-    }
+    private val builtInName = BuiltInNames.perLanguage(language, builtInNames)
 
     private val timerState = service
         .flatMapLatest { it?.state ?: flowOf(TimerState.Idle) }
@@ -65,10 +59,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         MainUiState.resolve(workouts, chosen, state, showRounds, showTemplates, textSize, nameOf)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MainUiState(emptyList(), null))
-
-    init {
-        application.bindService(Intent(application, TimerService::class.java), connection, Context.BIND_AUTO_CREATE)
-    }
 
     /** Reports the app language [tags] of the current screen; a change resolves the template names again, since this view model outlives the screen. */
     fun setLanguage(tags: String) {
@@ -130,10 +120,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
-        getApplication<Application>().unbindService(connection)
+        connection.close()
     }
 
-    private companion object {
-        const val STOP_TIMEOUT_MS = 5_000L
+    companion object {
+        private const val STOP_TIMEOUT_MS = 5_000L
+
+        /** Creates the view model with the app's repositories and a new binding to [TimerService]. */
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = checkNotNull(this[APPLICATION_KEY])
+                MainViewModel(
+                    workoutRepository = application.appContainer.workoutRepository,
+                    settingsRepository = application.appContainer.settingsRepository,
+                    connection = BoundTimerConnection(application),
+                    builtInNames = { BuiltInNames.resolver(application) },
+                )
+            }
+        }
     }
 }

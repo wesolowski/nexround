@@ -1,18 +1,21 @@
 package de.vexlano.nexround.ui.quickstart
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import de.vexlano.nexround.appContainer
 import de.vexlano.nexround.data.SettingsRepository
-import de.vexlano.nexround.data.appDataStore
 import de.vexlano.nexround.domain.QuickStartSettings
 import de.vexlano.nexround.domain.Workout
 import kotlinx.coroutines.flow.StateFlow
 
 /** Quick start values; [state] is `null` until they are loaded. Every change applies at once and is stored right away. */
-class QuickStartViewModel(application: Application) : AndroidViewModel(application) {
+class QuickStartViewModel(settingsRepository: SettingsRepository) : ViewModel() {
 
-    private val holder = QuickStartStateHolder(SettingsRepository(application.appDataStore), viewModelScope)
+    private val holder = QuickStartStateHolder(settingsRepository, viewModelScope)
 
     val state: StateFlow<QuickStartSettings?> = holder.state
 
@@ -30,4 +33,11 @@ class QuickStartViewModel(application: Application) : AndroidViewModel(applicati
 
     /** The workout for the current values, or `null` while they are not loaded or no phase is longer than zero. */
     fun workout(): Workout? = holder.workout()
+
+    companion object {
+        /** Creates the view model with the app's settings. */
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer { QuickStartViewModel(checkNotNull(this[APPLICATION_KEY]).appContainer.settingsRepository) }
+        }
+    }
 }
