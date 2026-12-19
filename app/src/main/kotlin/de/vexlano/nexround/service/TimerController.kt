@@ -33,17 +33,26 @@ class TimerController(
     val anchorMs: Long get() = lastTickMs
 
     /**
+     * Time-source reading of the last start, pause or resume; persisted together with [state].
+     * A counting timer pauses on its own at [AutoPausePolicy.deadlineMs] of this reading.
+     */
+    var lastInteractionMs: Long = 0L
+        private set
+
+    /**
      * Rebuilds an active timer from [saved], the state at time-source reading [savedAnchorMs].
      * A counting-down or running timer is advanced by the time elapsed since then; a paused
-     * timer stays paused. Only applies while idle; returns `true` when the state was restored.
+     * timer stays paused. [savedLastInteractionMs] keeps the auto-pause window: a timer whose
+     * window ended while the process was dead is paused at the state it had at the deadline.
+     * Only applies while idle; returns `true` when the state was restored.
      */
-    fun restore(saved: TimerState, savedAnchorMs: Long): Boolean {
+    fun restore(saved: TimerState, savedAnchorMs: Long, savedLastInteractionMs: Long = savedAnchorMs): Boolean {
         if (_state.value !is TimerState.Idle) return false
         if (!saved.isActive) return false
         val now = timeSource.nowMs()
-        val elapsed = (now - savedAnchorMs).coerceAtLeast(0)
+        lastInteractionMs = savedLastInteractionMs.coerceAtMost(now)
         lastTickMs = now
-        _state.value = if (saved.isCounting) engine.reduce(saved, Tick(elapsed)) else saved
+        _state.value = if (saved.isCounting) advance(saved, savedAnchorMs.coerceAtMost(now), now) else saved
         return true
     }
 
@@ -55,27 +64,47 @@ class TimerController(
         val current = _state.value
         if (current.isActive) return false
         lastTickMs = timeSource.nowMs()
+        lastInteractionMs = lastTickMs
         _state.value = engine.reduce(TimerState.Idle, Start(workout, leadInMs))
         return true
     }
 
+    /**
+     * Advances a counting timer by the time elapsed since the last tick. When the auto-pause
+     * deadline (see [AutoPausePolicy]) lies within that time, the timer is advanced up to the
+     * deadline and paused there.
+     */
     fun tick() {
         val current = _state.value
         if (!current.isCounting) return
         val now = timeSource.nowMs()
-        val delta = now - lastTickMs
+        val from = lastTickMs
         lastTickMs = now
-        if (delta <= 0) return
-        _state.value = engine.reduce(current, Tick(delta))
+        if (now <= from) return
+        _state.value = advance(current, from, now)
     }
 
+    /** Pauses a running timer; counts as an interaction and restarts the auto-pause window. */
     fun pause() {
+        lastInteractionMs = timeSource.nowMs()
         _state.value = engine.reduce(_state.value, Pause)
     }
 
+    /** Resumes a paused timer; counts as an interaction and restarts the auto-pause window. */
     fun resume() {
-        if (_state.value is TimerState.Paused) lastTickMs = timeSource.nowMs()
+        val now = timeSource.nowMs()
+        lastInteractionMs = now
+        if (_state.value is TimerState.Paused) lastTickMs = now
         _state.value = engine.reduce(_state.value, Resume)
+    }
+
+    private fun advance(state: TimerState, from: Long, now: Long): TimerState {
+        val deadline = AutoPausePolicy.deadlineMs(lastInteractionMs)
+        if (now < deadline) return engine.reduce(state, Tick(now - from))
+        val atDeadline = engine.reduce(state, Tick((deadline - from).coerceAtLeast(0)))
+        val paused = engine.reduce(atDeadline, Pause)
+        if (paused is TimerState.Paused) return paused
+        return engine.reduce(atDeadline, Tick(now - maxOf(from, deadline)))
     }
 
     fun reset() {

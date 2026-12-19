@@ -6,6 +6,7 @@ import de.vexlano.nexround.domain.TimerState
 import de.vexlano.nexround.domain.Workout
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -100,5 +101,21 @@ class TimerSnapshotJsonTest {
         assertNull(TimerSnapshotJson.decode("not json"))
         assertNull(TimerSnapshotJson.decode(valid.replace("\"running\"", "\"unknown\"")))
         assertNull(TimerSnapshotJson.decode(valid.replace("\"currentPhaseIndex\":1", "\"currentPhaseIndex\":9")))
+    }
+
+    @Test
+    fun `the time of the last interaction round-trips`() {
+        val snapshot = TimerSnapshot(running, anchorMs = 9_000, bootCount = 2, lastInteractionMs = 4_000)
+
+        assertEquals(snapshot, TimerSnapshotJson.decode(TimerSnapshotJson.encode(snapshot)))
+    }
+
+    @Test
+    fun `a snapshot stored without the time of the last interaction uses its anchor`() {
+        val stored = TimerSnapshotJson.encode(TimerSnapshot(running, anchorMs = 9_000, bootCount = 2, lastInteractionMs = 4_000))
+            .replace(",\"lastInteractionMs\":4000", "")
+
+        assertFalse(stored.contains("lastInteractionMs"))
+        assertEquals(TimerSnapshot(running, anchorMs = 9_000, bootCount = 2, lastInteractionMs = 9_000), TimerSnapshotJson.decode(stored))
     }
 }

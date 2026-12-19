@@ -22,13 +22,13 @@ object TimerSnapshotJson {
     private const val KIND_PAUSED = "paused"
 
     private fun TimerSnapshot.toDto(): TimerSnapshotDto = when (val state = state) {
-        is TimerState.Countdown -> TimerSnapshotDto(KIND_COUNTDOWN, state.workout.toDto(), remainingMs = state.remainingMs, anchorMs = anchorMs, bootCount = bootCount)
-        is TimerState.Running -> state.toDto(KIND_RUNNING, anchorMs, bootCount)
-        is TimerState.Paused -> state.snapshot.toDto(KIND_PAUSED, anchorMs, bootCount)
+        is TimerState.Countdown -> TimerSnapshotDto(KIND_COUNTDOWN, state.workout.toDto(), remainingMs = state.remainingMs, anchorMs = anchorMs, bootCount = bootCount, lastInteractionMs = lastInteractionMs)
+        is TimerState.Running -> state.toDto(KIND_RUNNING, anchorMs, bootCount, lastInteractionMs)
+        is TimerState.Paused -> state.snapshot.toDto(KIND_PAUSED, anchorMs, bootCount, lastInteractionMs)
         TimerState.Idle -> error("Inactive state cannot be persisted: $state")
     }
 
-    private fun TimerState.Running.toDto(kind: String, anchorMs: Long, bootCount: Int) = TimerSnapshotDto(
+    private fun TimerState.Running.toDto(kind: String, anchorMs: Long, bootCount: Int, lastInteractionMs: Long) = TimerSnapshotDto(
         kind = kind,
         workout = workout.toDto(),
         currentRound = currentRound,
@@ -36,6 +36,7 @@ object TimerSnapshotJson {
         remainingMs = remainingMs,
         anchorMs = anchorMs,
         bootCount = bootCount,
+        lastInteractionMs = lastInteractionMs,
     )
 
     private fun TimerSnapshotDto.toDomain(): TimerSnapshot {
@@ -46,11 +47,14 @@ object TimerSnapshotJson {
             KIND_PAUSED -> TimerState.Paused(TimerState.Running(workout, currentRound, currentPhaseIndex, remainingMs))
             else -> throw IllegalArgumentException("Unknown timer kind: $kind")
         }
-        return TimerSnapshot(state, anchorMs, bootCount)
+        return TimerSnapshot(state, anchorMs, bootCount, lastInteractionMs ?: anchorMs)
     }
 }
 
-/** Persisted form of a [TimerSnapshot]; [kind] distinguishes countdown, running and paused. */
+/**
+ * Persisted form of a [TimerSnapshot]; [kind] distinguishes countdown, running and paused.
+ * [lastInteractionMs] is `null` in snapshots written before the auto-pause existed.
+ */
 @Serializable
 data class TimerSnapshotDto(
     val kind: String,
@@ -60,4 +64,5 @@ data class TimerSnapshotDto(
     val remainingMs: Long,
     val anchorMs: Long,
     val bootCount: Int,
+    val lastInteractionMs: Long? = null,
 )

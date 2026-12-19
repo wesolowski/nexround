@@ -383,4 +383,163 @@ class TimerControllerTest {
 
         assertEquals(1_800L, controller.anchorMs)
     }
+
+    private val window = AutoPausePolicy.AFTER_MS
+
+    @Test
+    fun `a timer keeps running until just before two hours without interaction`() {
+        val time = FakeTimeSource(1_000)
+        val controller = TimerController(time)
+        controller.start(tabata)
+
+        time.now = 1_000 + window - 1
+        controller.tick()
+
+        assertTrue(controller.state.value is Running)
+    }
+
+    @Test
+    fun `a timer pauses itself two hours after the start`() {
+        val time = FakeTimeSource(1_000)
+        val controller = TimerController(time)
+        controller.start(tabata)
+
+        time.now = 1_000 + window
+        controller.tick()
+
+        assertEquals(TimerState.Paused(Running(tabata, currentRound = 721, currentPhaseIndex = 0, remainingMs = 5_000)), controller.state.value)
+    }
+
+    @Test
+    fun `a tick far past the deadline pauses at the state of the deadline`() {
+        val time = FakeTimeSource(1_000)
+        val controller = TimerController(time)
+        controller.start(tabata)
+        time.now = 1_000 + window - 2_000
+        controller.tick()
+
+        time.now = 1_000 + window + 3_000
+        controller.tick()
+
+        assertEquals(TimerState.Paused(Running(tabata, currentRound = 721, currentPhaseIndex = 0, remainingMs = 5_000)), controller.state.value)
+    }
+
+    @Test
+    fun `pause and resume restart the two hour window`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata)
+        time.now = window - 10_000
+        controller.tick()
+        controller.pause()
+        time.now = window - 5_000
+        controller.resume()
+
+        time.now = window + 60_000
+        controller.tick()
+        assertTrue(controller.state.value is Running)
+
+        time.now = window - 5_000 + window
+        controller.tick()
+        assertTrue(controller.state.value is TimerState.Paused)
+    }
+
+    @Test
+    fun `start, pause and resume record the time of the interaction`() {
+        val time = FakeTimeSource(1_000)
+        val controller = TimerController(time)
+
+        controller.start(tabata)
+        assertEquals(1_000L, controller.lastInteractionMs)
+
+        time.now = 4_000
+        controller.tick()
+        assertEquals(1_000L, controller.lastInteractionMs)
+
+        controller.pause()
+        assertEquals(4_000L, controller.lastInteractionMs)
+
+        time.now = 9_000
+        controller.resume()
+        assertEquals(9_000L, controller.lastInteractionMs)
+    }
+
+    @Test
+    fun `a timer resumed after the auto-pause runs another two hours`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata)
+        time.now = window
+        controller.tick()
+        val paused = controller.state.value as TimerState.Paused
+
+        time.now = window + 60_000
+        controller.resume()
+        time.now = window + 60_000 + 3_000
+        controller.tick()
+
+        assertEquals(paused.snapshot.copy(remainingMs = 2_000), controller.state.value)
+    }
+
+    @Test
+    fun `restore keeps the window of the last interaction`() {
+        val saved = Running(tabata, currentRound = 1, currentPhaseIndex = 0, remainingMs = 4_000)
+        val anchor = window - 500
+        val controller = TimerController(FakeTimeSource(anchor + 60_000))
+
+        assertTrue(controller.restore(saved, savedAnchorMs = anchor, savedLastInteractionMs = 0))
+
+        assertEquals(TimerState.Paused(saved.copy(remainingMs = 3_500)), controller.state.value)
+        assertEquals(0L, controller.lastInteractionMs)
+    }
+
+    @Test
+    fun `restore caps a last interaction later than now`() {
+        val saved = Running(tabata, currentRound = 1, currentPhaseIndex = 0, remainingMs = 4_000)
+        val controller = TimerController(FakeTimeSource(5_000))
+
+        controller.restore(saved, savedAnchorMs = 4_000, savedLastInteractionMs = 10 * window)
+
+        assertEquals(5_000L, controller.lastInteractionMs)
+    }
+
+    @Test
+    fun `restore within the window keeps the timer running`() {
+        val saved = Running(tabata, currentRound = 1, currentPhaseIndex = 0, remainingMs = 4_000)
+        val controller = TimerController(FakeTimeSource(window - 1))
+
+        controller.restore(saved, savedAnchorMs = window - 1_001, savedLastInteractionMs = 0)
+
+        assertEquals(saved.copy(remainingMs = 3_000), controller.state.value)
+    }
+
+    @Test
+    fun `restore without a recorded interaction starts the window at the anchor`() {
+        val saved = Running(tabata, currentRound = 1, currentPhaseIndex = 0, remainingMs = 4_000)
+        val controller = TimerController(FakeTimeSource(10_000 + window))
+
+        controller.restore(saved, 10_000)
+
+        assertEquals(TimerState.Paused(saved.copy(currentRound = 721)), controller.state.value)
+        assertEquals(10_000L, controller.lastInteractionMs)
+    }
+
+    @Test
+    fun `a lead-in that outlasts the window is not stuck and pauses once running`() {
+        val time = FakeTimeSource(0)
+        val controller = TimerController(time)
+        controller.start(tabata, leadInMs = window + 1_000)
+
+        time.now = window + 500
+        controller.tick()
+        assertEquals(TimerState.Countdown(tabata, remainingMs = 500), controller.state.value)
+
+        time.now = window + 2_000
+        controller.tick()
+        assertTrue(controller.state.value is Running)
+
+        time.now = window + 2_100
+        controller.tick()
+        assertTrue(controller.state.value is TimerState.Paused)
+    }
 }
