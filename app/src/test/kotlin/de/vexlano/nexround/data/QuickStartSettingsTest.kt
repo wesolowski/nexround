@@ -19,7 +19,7 @@ class QuickStartSettingsTest {
         assertNull(workout.label)
         assertEquals(listOf(30_000L, 30_000L, 60_000L, 30_000L), workout.phases.map { it.durationMs })
         assertEquals(10, workout.countdownSeconds)
-        assertEquals(false, workout.isBuiltIn)
+        assertNull(workout.nameKey)
     }
 
     @Test

@@ -18,12 +18,16 @@ data class PhaseDraft(
 /**
  * A workout as typed into the editor; becomes a [Workout] via [WorkoutDraft.toWorkout] once valid.
  * [name] is optional; [countdownSeconds] is the start countdown of the workout.
+ * The [Workout.nameKey] of an edited template is kept while [name] still equals [shownName],
+ * the name shown when the editor opened, so an unrenamed template stays translatable.
  */
 data class WorkoutDraft(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
     val phases: List<PhaseDraft>,
     val countdownSeconds: Int = SettingsRepository.DEFAULT_COUNTDOWN_SECONDS,
+    val nameKey: String? = null,
+    val shownName: String = name,
 ) {
     /** The first problem preventing a save, or `null` when the draft is valid. */
     fun validate(): EditorError? = when {
@@ -33,7 +37,7 @@ data class WorkoutDraft(
         else -> null
     }
 
-    /** An endless user workout built from the draft. Requires a valid draft. */
+    /** An endless workout built from the draft. Requires a valid draft. */
     fun toWorkout(): Workout {
         val error = validate()
         require(error == null) { "Draft is invalid: $error" }
@@ -49,7 +53,7 @@ data class WorkoutDraft(
                 )
             },
             rounds = null,
-            isBuiltIn = false,
+            nameKey = nameKey?.takeIf { name.trim() == shownName.trim() },
             countdownSeconds = countdownSeconds,
         )
     }
@@ -85,12 +89,19 @@ data class WorkoutDraft(
         /**
          * Draft for editing [workout] in place; ids are kept so saving replaces it.
          * A workout without its own countdown starts with [defaultCountdownSeconds].
+         * The name field starts with [shownName], the name the workout is shown with.
          */
-        fun of(workout: Workout, defaultCountdownSeconds: Int = SettingsRepository.DEFAULT_COUNTDOWN_SECONDS): WorkoutDraft = WorkoutDraft(
+        fun of(
+            workout: Workout,
+            defaultCountdownSeconds: Int = SettingsRepository.DEFAULT_COUNTDOWN_SECONDS,
+            shownName: String = workout.name,
+        ): WorkoutDraft = WorkoutDraft(
             id = workout.id,
-            name = workout.name,
+            name = shownName,
             phases = workout.phases.map { phaseOf(it, it.id) },
             countdownSeconds = workout.countdownSeconds ?: defaultCountdownSeconds,
+            nameKey = workout.nameKey,
+            shownName = shownName,
         )
 
         /**

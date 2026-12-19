@@ -1,6 +1,7 @@
 package de.vexlano.nexround.ui.list
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,10 +12,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,8 +39,8 @@ import de.vexlano.nexround.ui.BackButton
 import de.vexlano.nexround.ui.WorkoutListItem
 
 /**
- * Template list of all workouts; tapping one opens its timer. Saved workouts can be
- * edited and deleted, presets only edited as a copy.
+ * Template list of all workouts; tapping one opens its timer. The menu of every workout,
+ * delivered templates included, offers copy, edit and delete (after a confirmation).
  */
 @Composable
 fun WorkoutListScreen(
@@ -77,27 +81,24 @@ fun WorkoutListScreen(
                 onClick = { onSelect(item.workout) },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(modifier = Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 8.dp)) {
-                    Text(text = item.title, style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        text = item.summary,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        if (item.workout.isBuiltIn) {
-                            TextButton(onClick = { onCopy(item.workout) }) {
-                                Text(text = stringResource(R.string.action_edit_copy))
-                            }
-                        } else {
-                            TextButton(onClick = { onEdit(item.workout) }) {
-                                Text(text = stringResource(R.string.action_edit))
-                            }
-                            TextButton(onClick = { pendingDelete = item }) {
-                                Text(text = stringResource(R.string.action_delete))
-                            }
-                        }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, top = 12.dp, end = 4.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
+                        Text(text = item.title, style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            text = item.summary,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
+                    WorkoutMenu(
+                        title = item.title,
+                        onCopy = { onCopy(item.workout) },
+                        onEdit = { onEdit(item.workout) },
+                        onDelete = { pendingDelete = item },
+                    )
                 }
             }
         }
@@ -128,4 +129,33 @@ fun WorkoutListScreen(
             },
         )
     }
+}
+
+@Composable
+private fun WorkoutMenu(title: String, onCopy: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more, title))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            MenuEntry(R.string.action_copy) {
+                expanded = false
+                onCopy()
+            }
+            MenuEntry(R.string.action_edit) {
+                expanded = false
+                onEdit()
+            }
+            MenuEntry(R.string.action_delete) {
+                expanded = false
+                onDelete()
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuEntry(label: Int, onClick: () -> Unit) {
+    DropdownMenuItem(text = { Text(text = stringResource(label)) }, onClick = onClick)
 }

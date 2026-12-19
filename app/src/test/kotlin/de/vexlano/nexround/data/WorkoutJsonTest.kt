@@ -7,6 +7,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class WorkoutJsonTest {
 
@@ -47,10 +48,28 @@ class WorkoutJsonTest {
     }
 
     @Test
-    fun `built in flag survives round trip`() {
-        val builtIn = custom.copy(isBuiltIn = true)
+    fun `name key survives round trip`() {
+        val template = custom.copy(nameKey = "boxing")
 
-        assertEquals(listOf(builtIn), WorkoutJson.decode(WorkoutJson.encode(listOf(builtIn))))
+        assertEquals(listOf(template), WorkoutJson.decode(WorkoutJson.encode(listOf(template))))
+    }
+
+    @Test
+    fun `workout stored with the old built in flag loads without a name key`() {
+        val json = WorkoutJson.encode(listOf(custom)).replace("\"phases\"", "\"isBuiltIn\":true,\"phases\"")
+
+        assertTrue(json.contains("isBuiltIn"))
+        assertEquals(listOf(custom), WorkoutJson.decode(json))
+    }
+
+    @Test
+    fun `prepend puts workouts first and keeps stored elements unchanged`() {
+        val stored = requireNotNull(WorkoutJson.parseArray("""[{"id":"bad"}]"""))
+
+        val array = WorkoutJson.prepend(stored, listOf(custom))
+
+        assertEquals(listOf(custom.id, "bad"), array.map { WorkoutJson.idOf(it) })
+        assertEquals(listOf(custom), WorkoutJson.decode(array.toString()))
     }
 
     @Test
