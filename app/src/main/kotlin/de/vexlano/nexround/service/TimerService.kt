@@ -2,10 +2,6 @@ package de.vexlano.nexround.service
 
 import android.app.ActivityManager
 import android.app.ForegroundServiceStartNotAllowedException
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -17,10 +13,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.annotation.MainThread
-import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import de.vexlano.nexround.MainActivity
-import de.vexlano.nexround.R
 import de.vexlano.nexround.audio.CuePlayer
 import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.data.TimerSnapshot
@@ -28,7 +21,6 @@ import de.vexlano.nexround.data.TimerSnapshotRepository
 import de.vexlano.nexround.data.appDataStore
 import de.vexlano.nexround.data.timerSnapshotDataStore
 import de.vexlano.nexround.domain.SoundCueDetector
-import de.vexlano.nexround.domain.TimeFormat
 import de.vexlano.nexround.domain.TimerState
 import de.vexlano.nexround.domain.Workout
 import kotlinx.coroutines.CoroutineScope
@@ -54,33 +46,25 @@ import kotlinx.coroutines.launch
  * [Dispatchers.Main] and the bound control methods are annotated [MainThread],
  * so the loop and control calls never touch the controller concurrently.
  *
- * The active timer is persisted on every start, pause, resume, auto-pause while ticking, phase entry and 3-s
- * countdown mark and cleared when it ends. An auto-pause reached during restore is not persisted, since the next
- * restore arrives at the same paused state. The service is sticky: after the system ends the process, the restarted
- * service rebuilds the timer from the persisted state and the time elapsed since.
+ * The service only wires the Android lifecycle: start, restore and abandon are sequenced by
+ * [TimerSession], the notification is kept by [TimerNotifications]. The service is sticky:
+ * after the system ends the process, the restarted service rebuilds the timer from the
+ * persisted state and the time elapsed since.
  */
 class TimerService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val controller = TimerController(TimeSource { SystemClock.elapsedRealtime() })
+    private val clock = TimeSource { SystemClock.elapsedRealtime() }
+    private val controller = TimerController(clock)
     private var tickJob: Job? = null
-    private var lastShownText: String? = null
-    private lateinit var localizedContext: Context
-    private var previousState: TimerState = TimerState.Idle
-    private var isStarted = false
-    private val foreground = ForegroundTracker()
-    private var restoreJob: Job? = null
     private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val snapshotRepository by lazy { TimerSnapshotRepository(timerSnapshotDataStore) }
     private val settingsRepository by lazy { SettingsRepository(appDataStore) }
     private var countdownBeforeEachPhase = SettingsRepository.DEFAULT_COUNTDOWN_BEFORE_EACH_PHASE
+    private lateinit var notifications: TimerNotifications
+    private lateinit var session: TimerSession
     private lateinit var cuePlayer: CuePlayer
     private lateinit var wakeLock: PowerManager.WakeLock
-    private val openAppIntent: PendingIntent by lazy {
-        val intent = Intent(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
-    }
 
     val state: StateFlow<TimerState> get() = controller.state
 
@@ -92,12 +76,22 @@ class TimerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        refreshLocalizedContext()
-        createChannel()
+        notifications = TimerNotifications(this)
+        notifications.createChannel()
         cuePlayer = CuePlayer(this)
         wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
             .apply { setReferenceCounted(false) }
+        session = TimerSession(
+            controller = controller,
+            clock = clock,
+            snapshots = ServiceSnapshotStore(),
+            foregroundGate = ServiceForegroundGate(),
+            tickLoop = ServiceTickLoop(),
+            bootCount = { bootCount() },
+            previousExit = { previousExit() },
+            scope = scope,
+        )
         scope.launch {
             settingsRepository.countdownBeforeEachPhase.collect { countdownBeforeEachPhase = it }
         }
@@ -106,56 +100,20 @@ class TimerService : Service() {
         }
         scope.launch {
             controller.state.collect { current ->
-                if (LocaleRefreshPolicy.shouldRefresh(previousState, current)) refreshLocalizedContext()
-                onStateTransition(previousState, current)
+                val previous = session.previousState
+                if (LocaleRefreshPolicy.shouldRefresh(previous, current)) notifications.refreshLocale()
+                onStateTransition(previous, current)
                 updateWakeLock(current)
-                updateNotification(current)
-                if (SnapshotPersistPolicy.shouldPersist(previousState, current)) saveSnapshot()
-                previousState = current
+                notifications.update(current)
+                session.onStateObserved(current)
             }
         }
-        restoreJob = scope.launch { restore() }
+        session.beginRestore()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        isStarted = true
-        refreshLocalizedContext()
-        if (ServiceStartPolicy.stopsOnStartCommand(restoreJob?.isCompleted == true, controller.state.value)) {
-            finishAndStop()
-        } else if (!tryStartForeground()) {
-            return START_NOT_STICKY
-        }
-        return START_STICKY
-    }
-
-    /**
-     * Rebuilds a timer persisted before the previous process ended. A snapshot from an
-     * earlier boot, or one left behind by a force stop of the user, is discarded. Sound cues
-     * compare against the persisted state, which is written on every phase entry and at every
-     * 3-s countdown mark, so a restore replays no cue that already played before the process ended.
-     * The service enters the foreground before the timer is rebuilt, so a refused promotion
-     * leaves no sound, wake lock or notification behind. Without anything to continue, a
-     * service restarted by the system stops itself again.
-     */
-    private suspend fun restore() {
-        val snapshot = snapshotRepository.load()
-        val previousExit = previousExit()
-        val restorable = snapshot != null &&
-            snapshot.isRestorable(bootCount(), SystemClock.elapsedRealtime()) &&
-            RestorePolicy.shouldRestore(previousExit)
-        if (snapshot != null && restorable && controller.state.value is TimerState.Idle) {
-            if (!enterForeground(snapshot.state)) return
-            previousState = snapshot.state
-            controller.restore(snapshot.state, snapshot.anchorMs, snapshot.lastInteractionMs)
-        } else if (snapshot != null && !restorable && controller.state.value is TimerState.Idle) {
-            snapshotRepository.clear()
-        }
-        when (ServiceStartPolicy.afterRestore(controller.state.value, isStarted)) {
-            RestoreAction.PROMOTE_AND_RUN -> if (enterForeground()) startLoop()
-            RestoreAction.PROMOTE -> enterForeground()
-            RestoreAction.STOP -> finishAndStop()
-            RestoreAction.NONE -> Unit
-        }
+        notifications.refreshLocale()
+        return if (session.onStartCommand()) START_STICKY else START_NOT_STICKY
     }
 
     /**
@@ -174,54 +132,16 @@ class TimerService : Service() {
         return PreviousExit.of(reason)
     }
 
-    /**
-     * Starts the service, unless it is already started, and promotes it to the foreground.
-     * Returns `false` when the system refused either step; the start is then abandoned.
-     */
-    private fun enterForeground(state: TimerState = controller.state.value): Boolean {
-        if (!isStarted) {
-            try {
-                ContextCompat.startForegroundService(this, Intent(this, TimerService::class.java))
-                isStarted = true
-            } catch (e: IllegalStateException) {
-                if (!isStartNotAllowed(e)) throw e
-                abandonStart()
-                return false
-            }
-        }
-        return tryStartForeground(state)
-    }
-
-    /**
-     * Promotes the service to the foreground, at most once until it leaves the foreground again.
-     * When the system refuses a start from the background, the service stops itself and keeps
-     * the persisted timer, so the next app start restores it instead of the system restarting
-     * the service over and over.
-     */
-    private fun tryStartForeground(state: TimerState = controller.state.value): Boolean = foreground.promoteOnce {
-        try {
-            startForeground(NOTIFICATION_ID, buildNotification(state))
-            true
-        } catch (e: IllegalStateException) {
-            if (!isStartNotAllowed(e)) throw e
-            abandonStart()
-            false
-        }
-    }
-
-    /** Gives up a refused start: no tick loop, notification or wake lock stays behind, even while the UI is bound. */
-    private fun abandonStart() {
-        isStarted = false
-        restoreJob?.cancel()
-        stopLoop()
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        foreground.left()
-        notificationManager().cancel(NOTIFICATION_ID)
-        if (wakeLock.isHeld) wakeLock.release()
-        stopSelf()
-    }
-
     private fun isStartNotAllowed(e: IllegalStateException): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && e is ForegroundServiceStartNotAllowedException
+
+    /** Runs [request]; `false` when the system refused a foreground start from the background. */
+    private inline fun refusable(request: () -> Unit): Boolean = try {
+        request()
+        true
+    } catch (e: IllegalStateException) {
+        if (!isStartNotAllowed(e)) throw e
+        false
+    }
 
     override fun onBind(intent: Intent?): IBinder = binder
 
@@ -251,144 +171,80 @@ class TimerService : Service() {
     }
 
     @MainThread
-    fun start(workout: Workout, leadInMs: Long = 0) {
-        if (!controller.start(workout, leadInMs)) return
-        if (!enterForeground()) {
-            controller.reset()
-            return
-        }
-        saveSnapshot()
-        startLoop()
-    }
+    fun start(workout: Workout, leadInMs: Long = 0) = session.start(workout, leadInMs)
 
     @MainThread
-    fun pause() {
-        controller.pause()
-        if (controller.state.value is TimerState.Paused) stopLoop()
-        saveSnapshot()
-    }
+    fun pause() = session.pause()
 
     @MainThread
-    fun resume() {
-        controller.resume()
-        saveSnapshot()
-        startLoop()
-    }
+    fun resume() = session.resume()
 
     @MainThread
-    fun reset() {
-        controller.reset()
-        clearSnapshot()
-        finishAndStop()
-    }
-
-    /**
-     * Persists the active timer, or clears the stored one when none is active. Writes run
-     * in call order on a scope that outlives [onDestroy], so a final clear is not lost.
-     */
-    private fun saveSnapshot() {
-        val snapshot = TimerSnapshot.of(controller.state.value, controller.anchorMs, bootCount(), controller.lastInteractionMs)
-        persistScope.launch { if (snapshot != null) snapshotRepository.save(snapshot) else snapshotRepository.clear() }
-    }
-
-    private fun clearSnapshot() {
-        persistScope.launch { snapshotRepository.clear() }
-    }
+    fun reset() = session.reset()
 
     private fun bootCount(): Int = Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, UNKNOWN_BOOT_COUNT)
 
-    /**
-     * Ticks the controller until it stops counting on its own (auto-pause, see [AutoPausePolicy]);
-     * that pause is persisted and ends the loop. Wake lock and notification follow the state.
-     */
-    private fun startLoop() {
-        if (tickJob?.isActive == true) return
-        tickJob = scope.launch {
-            while (isActive) {
-                delay(TICK_INTERVAL_MS)
-                controller.tick()
-                if (!controller.state.value.isCounting) {
-                    saveSnapshot()
-                    stopLoop()
-                }
-            }
-        }
-    }
-
-    private fun stopLoop() {
-        tickJob?.cancel()
-        tickJob = null
-    }
-
-    private fun finishAndStop() {
-        stopLoop()
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        foreground.left()
-        isStarted = false
-        stopSelf()
-    }
-
     override fun onDestroy() {
         scope.cancel()
-        notificationManager().cancel(NOTIFICATION_ID)
+        notifications.cancel()
         if (wakeLock.isHeld) wakeLock.release()
         cuePlayer.release()
         super.onDestroy()
     }
 
-    private fun updateNotification(state: TimerState) {
-        if (!state.isActive) return
-        val text = notificationText(state)
-        if (text == lastShownText) return
-        lastShownText = text
-        notificationManager().notify(NOTIFICATION_ID, buildNotification(state))
-    }
-
-    private fun notificationText(state: TimerState): String = when (state) {
-        is TimerState.Countdown -> localizedString(R.string.timer_countdown, state.remainingSeconds)
-        is TimerState.Running -> listOfNotNull(state.currentPhase.label, TimeFormat.clock(state.remainingMs)).joinToString(" · ")
-        is TimerState.Paused -> localizedString(R.string.timer_paused)
-        TimerState.Idle -> localizedString(R.string.timer_preparing)
-    }
-
-    /** Reads [id] in the app language chosen in the settings, which a service context does not carry below API 33. */
-    private fun localizedString(id: Int, vararg args: Any): String = localizedContext.getString(id, *args)
-
-    private fun refreshLocalizedContext() {
-        localizedContext = ContextCompat.getContextForLanguage(this)
-    }
-
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        refreshLocalizedContext()
-        createChannel()
-        lastShownText = null
-        updateNotification(controller.state.value)
+        notifications.onConfigurationChanged(controller.state.value)
     }
 
-    private fun buildNotification(state: TimerState): Notification = NotificationCompat.Builder(this, CHANNEL_ID)
-        .setContentTitle(getString(R.string.app_name))
-        .setContentText(notificationText(state))
-        .setSmallIcon(R.drawable.ic_launcher)
-        .setOngoing(state.isCounting)
-        .setOnlyAlertOnce(true)
-        .setContentIntent(openAppIntent)
-        .build()
+    /** Persists through [TimerSnapshotRepository]; queued writes run on a scope that outlives [onDestroy]. */
+    private inner class ServiceSnapshotStore : SnapshotStore {
+        override suspend fun load(): TimerSnapshot? = snapshotRepository.load()
 
-    private fun createChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            localizedString(R.string.timer_channel_name),
-            NotificationManager.IMPORTANCE_LOW,
-        )
-        notificationManager().createNotificationChannel(channel)
+        override suspend fun discard() = snapshotRepository.clear()
+
+        override fun persist(snapshot: TimerSnapshot?) {
+            persistScope.launch { if (snapshot != null) snapshotRepository.save(snapshot) else snapshotRepository.clear() }
+        }
     }
 
-    private fun notificationManager(): NotificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    private inner class ServiceForegroundGate : ForegroundGate {
+        override fun startService(): Boolean = refusable {
+            ContextCompat.startForegroundService(this@TimerService, Intent(this@TimerService, TimerService::class.java))
+        }
+
+        override fun promote(state: TimerState): Boolean = refusable {
+            startForeground(TimerNotifications.NOTIFICATION_ID, notifications.build(state))
+        }
+
+        override fun leave() = stopForeground(STOP_FOREGROUND_REMOVE)
+
+        override fun releaseResources() {
+            notifications.cancel()
+            if (wakeLock.isHeld) wakeLock.release()
+        }
+
+        override fun stop() = stopSelf()
+    }
+
+    private inner class ServiceTickLoop : TickLoop {
+        override fun start(onTick: () -> Unit) {
+            if (tickJob?.isActive == true) return
+            tickJob = scope.launch {
+                while (isActive) {
+                    delay(TICK_INTERVAL_MS)
+                    onTick()
+                }
+            }
+        }
+
+        override fun stop() {
+            tickJob?.cancel()
+            tickJob = null
+        }
+    }
 
     companion object {
-        private const val CHANNEL_ID = "timer"
-        private const val NOTIFICATION_ID = 1
         private const val TICK_INTERVAL_MS = 100L
         private const val WAKE_LOCK_TAG = "NexRound:timer"
         private const val WAKE_LOCK_TIMEOUT_MS = 4 * 60 * 60 * 1000L
