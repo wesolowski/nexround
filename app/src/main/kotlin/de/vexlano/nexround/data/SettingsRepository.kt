@@ -48,6 +48,16 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[TIMER_TEXT_SIZE_KEY] = size.name }
     }
 
+    /** Volume of the countdown cue in percent of the full cue volume, within [CUE_VOLUME_RANGE]; [DEFAULT_COUNTDOWN_CUE_VOLUME_PERCENT] by default and for invalid stored values. */
+    val countdownCueVolumePercent: Flow<Int> = dataStore.data.map { prefs ->
+        prefs[COUNTDOWN_CUE_VOLUME_KEY]?.takeIf { it in CUE_VOLUME_RANGE } ?: DEFAULT_COUNTDOWN_CUE_VOLUME_PERCENT
+    }
+
+    suspend fun setCountdownCueVolumePercent(percent: Int) {
+        require(percent in CUE_VOLUME_RANGE) { "Cue volume must be within $CUE_VOLUME_RANGE (got $percent)" }
+        dataStore.edit { it[COUNTDOWN_CUE_VOLUME_KEY] = percent }
+    }
+
     /**
      * The last quick start values. The quick start countdown follows [countdownSeconds]
      * until the user picks one for the quick start itself. Values stored before the quick start
@@ -99,6 +109,8 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         const val DEFAULT_SHOW_ROUNDS = true
         const val DEFAULT_COUNTDOWN_BEFORE_EACH_PHASE = false
         val DEFAULT_TIMER_TEXT_SIZE = TimerTextSize.NORMAL
+        val CUE_VOLUME_RANGE = 0..100
+        const val DEFAULT_COUNTDOWN_CUE_VOLUME_PERCENT = 50
 
         fun isValidCountdown(seconds: Int): Boolean = Workout.isValidCountdown(seconds)
 
@@ -106,6 +118,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         private val SHOW_ROUNDS_KEY = booleanPreferencesKey("show_rounds")
         private val COUNTDOWN_BEFORE_EACH_PHASE_KEY = booleanPreferencesKey("countdown_before_each_phase")
         private val TIMER_TEXT_SIZE_KEY = stringPreferencesKey("timer_text_size")
+        private val COUNTDOWN_CUE_VOLUME_KEY = intPreferencesKey("countdown_cue_volume_percent")
         private const val PHASE_SEPARATOR = ","
         private val LEGACY_WORK_RANGE = 15..3_600
         private val LEGACY_REST_RANGE = 0..3_600

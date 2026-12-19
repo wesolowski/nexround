@@ -88,12 +88,15 @@ class TimerService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
-        cuePlayer = CuePlayer(this)
+        cuePlayer = CuePlayer(this).apply { countdownVolumePercent = SettingsRepository.DEFAULT_COUNTDOWN_CUE_VOLUME_PERCENT }
         wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
             .apply { setReferenceCounted(false) }
         scope.launch {
             settingsRepository.countdownBeforeEachPhase.collect { countdownBeforeEachPhase = it }
+        }
+        scope.launch {
+            settingsRepository.countdownCueVolumePercent.collect { cuePlayer.countdownVolumePercent = it }
         }
         scope.launch {
             controller.state.collect { current ->
