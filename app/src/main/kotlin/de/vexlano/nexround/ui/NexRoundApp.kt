@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import de.vexlano.nexround.data.QuickStartSettings
+import de.vexlano.nexround.data.TimerTextSize
 import de.vexlano.nexround.domain.Workout
 import de.vexlano.nexround.ui.editor.EditorScreen
 import de.vexlano.nexround.ui.editor.EditorState
@@ -53,6 +54,7 @@ fun NexRoundApp(
     onCountdown: (Int) -> Unit,
     onShowRounds: (Boolean) -> Unit,
     onCountdownBeforeEachPhase: (Boolean) -> Unit,
+    onTimerTextSize: (TimerTextSize) -> Unit,
     onCloseSettings: () -> Unit,
     onStepPhase: (index: Int, steps: Int) -> Unit,
     onAddPhase: () -> Unit,
@@ -68,7 +70,7 @@ fun NexRoundApp(
             BackHandler(enabled = state.handlesBack, onBack = onBack)
             val timer = state.timer
             when {
-                timer != null -> TimerScreen(timer, onStart, onPause, onResume, onStop, onBack)
+                timer != null -> TimerScreen(timer, state.timerTextSize, onStart, onPause, onResume, onStop, onBack)
 
                 editorState != null -> {
                     BackHandler(onBack = editor::close)
@@ -82,6 +84,7 @@ fun NexRoundApp(
                         onCountdown = onCountdown,
                         onShowRounds = onShowRounds,
                         onCountdownBeforeEachPhase = onCountdownBeforeEachPhase,
+                        onTimerTextSize = onTimerTextSize,
                         onClose = onCloseSettings,
                         modifier = Modifier.safeDrawingPadding(),
                     )

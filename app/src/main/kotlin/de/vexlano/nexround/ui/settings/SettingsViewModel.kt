@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.vexlano.nexround.data.SettingsRepository
+import de.vexlano.nexround.data.TimerTextSize
 import de.vexlano.nexround.data.appDataStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -12,11 +13,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** The open settings screen with the stored countdown, the round counter and phase countdown switches and the selectable values. */
+/** The open settings screen with the stored countdown, the round counter and phase countdown switches, the timer text size and the selectable values. */
 data class SettingsUiState(
     val countdownSeconds: Int,
     val showRounds: Boolean = SettingsRepository.DEFAULT_SHOW_ROUNDS,
     val countdownBeforeEachPhase: Boolean = SettingsRepository.DEFAULT_COUNTDOWN_BEFORE_EACH_PHASE,
+    val timerTextSize: TimerTextSize = SettingsRepository.DEFAULT_TIMER_TEXT_SIZE,
 ) {
 
     companion object {
@@ -38,8 +40,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         settingsRepository.countdownSeconds,
         settingsRepository.showRounds,
         settingsRepository.countdownBeforeEachPhase,
-    ) { isOpen, seconds, showRounds, countdownBeforeEachPhase ->
-        if (isOpen) SettingsUiState(seconds, showRounds, countdownBeforeEachPhase) else null
+        settingsRepository.timerTextSize,
+    ) { isOpen, seconds, showRounds, countdownBeforeEachPhase, timerTextSize ->
+        if (isOpen) SettingsUiState(seconds, showRounds, countdownBeforeEachPhase, timerTextSize) else null
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     fun open() {
@@ -63,6 +66,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     /** Stores whether the countdown cue also plays before every phase change. */
     fun setCountdownBeforeEachPhase(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setCountdownBeforeEachPhase(enabled) }
+    }
+
+    /** Stores the size of the remaining time on the timer screen. */
+    fun setTimerTextSize(size: TimerTextSize) {
+        viewModelScope.launch { settingsRepository.setTimerTextSize(size) }
     }
 
     private companion object {

@@ -1,5 +1,6 @@
 package de.vexlano.nexround.ui
 
+import de.vexlano.nexround.data.TimerTextSize
 import de.vexlano.nexround.domain.Phase
 import de.vexlano.nexround.domain.PhaseType
 import de.vexlano.nexround.domain.TimerState
@@ -60,6 +61,17 @@ class MainUiStateTest {
 
         assertNull(MainUiState.resolve(workouts, selected = null, timerState = running, showRounds = false).timer?.round)
         assertEquals(2, MainUiState.resolve(workouts, selected = null, timerState = running, showRounds = true).timer?.round)
+    }
+
+    @Test
+    fun `timer text size is normal unless chosen and reaches the screen state`() {
+        val running = TimerState.Running(boxing, 1, 0, 100_000)
+
+        assertEquals(TimerTextSize.NORMAL, MainUiState.resolve(workouts, selected = null, timerState = running).timerTextSize)
+        assertEquals(
+            TimerTextSize.EXTRA_LARGE,
+            MainUiState.resolve(workouts, selected = null, timerState = running, timerTextSize = TimerTextSize.EXTRA_LARGE).timerTextSize,
+        )
     }
 
     @Test

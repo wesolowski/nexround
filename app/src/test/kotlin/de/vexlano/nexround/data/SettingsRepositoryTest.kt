@@ -86,6 +86,27 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `timer text size is normal by default`() = runBlocking {
+        assertEquals(TimerTextSize.NORMAL, repository.timerTextSize.first())
+    }
+
+    @Test
+    fun `every timer text size is stored and survives a new repository instance`() = runBlocking {
+        TimerTextSize.entries.forEach {
+            repository.setTimerTextSize(it)
+
+            assertEquals(it, SettingsRepository(dataStore).timerTextSize.first())
+        }
+    }
+
+    @Test
+    fun `unknown stored timer text size falls back to normal`() = runBlocking {
+        dataStore.edit { it[stringPreferencesKey("timer_text_size")] = "HUGE" }
+
+        assertEquals(TimerTextSize.NORMAL, repository.timerTextSize.first())
+    }
+
+    @Test
     fun `quick start defaults to phases of three minutes and one minute and the default countdown`() = runBlocking {
         assertEquals(QuickStartSettings(phaseSeconds = listOf(180, 60), countdownSeconds = 5), repository.quickStart.first())
     }

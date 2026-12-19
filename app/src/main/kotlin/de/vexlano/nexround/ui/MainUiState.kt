@@ -1,5 +1,6 @@
 package de.vexlano.nexround.ui
 
+import de.vexlano.nexround.data.TimerTextSize
 import de.vexlano.nexround.domain.TimerState
 import de.vexlano.nexround.domain.Workout
 import de.vexlano.nexround.ui.timer.TimerDisplay
@@ -10,11 +11,13 @@ data class WorkoutListItem(val workout: Workout, val title: String, val summary:
 /**
  * App screen state: the workout list, plus the timer screen when [timer] is not `null`.
  * The template list is shown instead of the quick start when [showTemplates] is set.
+ * The remaining time on the timer screen is drawn in [timerTextSize].
  */
 data class MainUiState(
     val workouts: List<WorkoutListItem>,
     val timer: TimerDisplay?,
     val showTemplates: Boolean = false,
+    val timerTextSize: TimerTextSize = TimerTextSize.NORMAL,
 ) {
     /**
      * Back is handled by the app whenever the timer is shown: it returns to the list
@@ -34,12 +37,14 @@ data class MainUiState(
             timerState: TimerState,
             showRounds: Boolean = true,
             showTemplates: Boolean = false,
+            timerTextSize: TimerTextSize = TimerTextSize.NORMAL,
         ): MainUiState {
             val shown = TimerDisplay.activeWorkout(timerState) ?: selected
             return MainUiState(
                 workouts = workouts.map { WorkoutListItem(it, titleOf(it), summaryOf(it)) },
                 timer = shown?.let { TimerDisplay.of(it, timerState, showRounds) },
                 showTemplates = showTemplates,
+                timerTextSize = timerTextSize,
             )
         }
 

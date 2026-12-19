@@ -39,6 +39,15 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[COUNTDOWN_BEFORE_EACH_PHASE_KEY] = enabled }
     }
 
+    /** Size of the remaining time on the timer screen; [TimerTextSize.NORMAL] by default and for unknown stored values. */
+    val timerTextSize: Flow<TimerTextSize> = dataStore.data.map { prefs ->
+        TimerTextSize.entries.firstOrNull { it.name == prefs[TIMER_TEXT_SIZE_KEY] } ?: DEFAULT_TIMER_TEXT_SIZE
+    }
+
+    suspend fun setTimerTextSize(size: TimerTextSize) {
+        dataStore.edit { it[TIMER_TEXT_SIZE_KEY] = size.name }
+    }
+
     /**
      * The last quick start values. The quick start countdown follows [countdownSeconds]
      * until the user picks one for the quick start itself. Values stored before the quick start
@@ -89,12 +98,14 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val COUNTDOWN_RANGE = Workout.COUNTDOWN_RANGE
         const val DEFAULT_SHOW_ROUNDS = true
         const val DEFAULT_COUNTDOWN_BEFORE_EACH_PHASE = false
+        val DEFAULT_TIMER_TEXT_SIZE = TimerTextSize.NORMAL
 
         fun isValidCountdown(seconds: Int): Boolean = Workout.isValidCountdown(seconds)
 
         private val COUNTDOWN_KEY = intPreferencesKey("countdown_seconds")
         private val SHOW_ROUNDS_KEY = booleanPreferencesKey("show_rounds")
         private val COUNTDOWN_BEFORE_EACH_PHASE_KEY = booleanPreferencesKey("countdown_before_each_phase")
+        private val TIMER_TEXT_SIZE_KEY = stringPreferencesKey("timer_text_size")
         private const val PHASE_SEPARATOR = ","
         private val LEGACY_WORK_RANGE = 15..3_600
         private val LEGACY_REST_RANGE = 0..3_600
