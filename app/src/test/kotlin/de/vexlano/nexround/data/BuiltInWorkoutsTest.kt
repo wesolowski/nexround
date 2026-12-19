@@ -11,7 +11,7 @@ class BuiltInWorkoutsTest {
     fun `boxing preset has round and rest and is endless`() {
         val boxing = BuiltInWorkouts.boxing
 
-        assertEquals("Boxen", boxing.name)
+        assertEquals("Boxing", boxing.name)
         assertEquals(null, boxing.rounds)
         assertEquals(BuiltInWorkouts.BOXING_KEY, boxing.nameKey)
         assertEquals(

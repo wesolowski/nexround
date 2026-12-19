@@ -6,9 +6,9 @@ import kotlin.test.assertEquals
 class SettingsSectionTest {
 
     @Test
-    fun `sections appear as display, sounds, new workouts`() {
+    fun `sections appear as display, sounds, language, new workouts`() {
         assertEquals(
-            listOf(SettingsSection.DISPLAY, SettingsSection.SOUNDS, SettingsSection.NEW_WORKOUTS),
+            listOf(SettingsSection.DISPLAY, SettingsSection.SOUNDS, SettingsSection.LANGUAGE, SettingsSection.NEW_WORKOUTS),
             SettingsSection.entries,
         )
     }

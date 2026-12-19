@@ -56,6 +56,18 @@ class MainUiStateTest {
     }
 
     @Test
+    fun `timer header of an unrenamed delivered template shows the translated name`() {
+        val template = boxing.copy(nameKey = "boxing")
+        val builtInName: (String) -> String? = { if (it == "boxing") "Boxing" else null }
+
+        val idle = MainUiState.resolve(listOf(template), selected = template, timerState = TimerState.Idle, builtInName = builtInName)
+        val running = MainUiState.resolve(listOf(template), selected = null, timerState = TimerState.Running(template, 1, 0, 100_000), builtInName = builtInName)
+
+        assertEquals("Boxing", idle.timer?.workoutName)
+        assertEquals("Boxing", running.timer?.workoutName)
+    }
+
+    @Test
     fun `summary of unnamed phases shows only their durations`() {
         val unnamed = boxing.copy(phases = boxing.phases.map { it.copy(name = "") })
 

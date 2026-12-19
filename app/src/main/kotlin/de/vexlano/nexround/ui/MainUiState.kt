@@ -30,7 +30,7 @@ data class MainUiState(
         /**
          * Shows the timer of the active workout, else of [selected], else the template list
          * when [showTemplates], else the quick start. The round counter is hidden unless [showRounds].
-         * Unrenamed delivered templates are titled with the name [builtInName] finds for their key.
+         * Unrenamed delivered templates are titled with the name [builtInName] finds for their key, in the list and on the timer.
          */
         fun resolve(
             workouts: List<Workout>,
@@ -44,7 +44,7 @@ data class MainUiState(
             val shown = TimerDisplay.activeWorkout(timerState) ?: selected
             return MainUiState(
                 workouts = workouts.map { WorkoutListItem(it, titleOf(it, builtInName), summaryOf(it)) },
-                timer = shown?.let { TimerDisplay.of(it, timerState, showRounds) },
+                timer = shown?.let { TimerDisplay.of(it, timerState, showRounds, builtInName) },
                 showTemplates = showTemplates,
                 timerTextSize = timerTextSize,
             )

@@ -17,6 +17,7 @@ import de.vexlano.nexround.ui.editor.EditorState
 import de.vexlano.nexround.ui.editor.WorkoutEditor
 import de.vexlano.nexround.ui.list.WorkoutListScreen
 import de.vexlano.nexround.ui.quickstart.QuickStartScreen
+import de.vexlano.nexround.ui.settings.AppLanguage
 import de.vexlano.nexround.ui.settings.SettingsScreen
 import de.vexlano.nexround.ui.settings.SettingsUiState
 import de.vexlano.nexround.ui.timer.TimerScreen
@@ -56,6 +57,7 @@ fun NexRoundApp(
     onCountdownBeforeEachPhase: (Boolean) -> Unit,
     onTimerTextSize: (TimerTextSize) -> Unit,
     onCountdownCueVolume: (Int) -> Unit,
+    onLanguage: (AppLanguage) -> Unit,
     onCloseSettings: () -> Unit,
     onStepPhase: (index: Int, steps: Int) -> Unit,
     onAddPhase: () -> Unit,
@@ -87,6 +89,7 @@ fun NexRoundApp(
                         onCountdownBeforeEachPhase = onCountdownBeforeEachPhase,
                         onTimerTextSize = onTimerTextSize,
                         onCountdownCueVolume = onCountdownCueVolume,
+                        onLanguage = onLanguage,
                         onClose = onCloseSettings,
                         modifier = Modifier.safeDrawingPadding(),
                     )

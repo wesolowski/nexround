@@ -1,6 +1,7 @@
 package de.vexlano.nexround.ui.editor
 
 import android.app.Application
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.vexlano.nexround.R
@@ -19,12 +20,11 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     private val defaultCountdownSeconds = SettingsRepository(application.appDataStore).countdownSeconds
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.DEFAULT_COUNTDOWN_SECONDS)
 
-    private val builtInName = BuiltInNames.resolver(application)
+    val editor = WorkoutEditor(viewModelScope, defaultCountdownSeconds::value, { it.labelWith(BuiltInNames.resolver(application)).orEmpty() }, workoutRepository::save)
 
-    val editor = WorkoutEditor(viewModelScope, defaultCountdownSeconds::value, { it.labelWith(builtInName).orEmpty() }, workoutRepository::save)
-
-    /** Opens a copy of [workout] named like "Boxen (Kopie)"; the copy of an unnamed workout stays unnamed. */
+    /** Opens a copy of [workout] named like "Boxing (copy)" in the app language; the copy of an unnamed workout stays unnamed. */
     fun copy(workout: Workout) {
-        editor.copy(workout, workout.labelWith(builtInName)?.let { getApplication<Application>().getString(R.string.editor_copy_name, it) }.orEmpty())
+        val context = ContextCompat.getContextForLanguage(getApplication())
+        editor.copy(workout, workout.labelWith(BuiltInNames.from(context::getString))?.let { context.getString(R.string.editor_copy_name, it) }.orEmpty())
     }
 }

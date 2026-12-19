@@ -6,12 +6,12 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     private val viewModel: MainViewModel by viewModels()
     private val editorViewModel: EditorViewModel by viewModels()
@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        viewModel.setLanguage(resources.configuration.locales.toLanguageTags())
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -79,6 +80,7 @@ class MainActivity : ComponentActivity() {
                 onCountdownBeforeEachPhase = settingsViewModel::setCountdownBeforeEachPhase,
                 onTimerTextSize = settingsViewModel::setTimerTextSize,
                 onCountdownCueVolume = settingsViewModel::setCountdownCueVolumePercent,
+                onLanguage = settingsViewModel::setLanguage,
                 onCloseSettings = settingsViewModel::close,
                 onStepPhase = quickStartViewModel::stepPhase,
                 onAddPhase = quickStartViewModel::addPhase,

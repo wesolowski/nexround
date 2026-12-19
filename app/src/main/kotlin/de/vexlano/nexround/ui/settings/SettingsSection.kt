@@ -8,6 +8,9 @@ enum class SettingsSection {
     /** Countdown cue before each phase and its volume. */
     SOUNDS,
 
+    /** App language: system language, English or German. */
+    LANGUAGE,
+
     /** Default start countdown for new workouts and the quick start. */
     NEW_WORKOUTS,
 }

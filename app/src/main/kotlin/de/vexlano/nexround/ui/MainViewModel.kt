@@ -41,7 +41,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val service = MutableStateFlow<TimerService?>(null)
     private val selected = MutableStateFlow<Workout?>(null)
     private val templates = MutableStateFlow(false)
-    private val builtInName = BuiltInNames.resolver(application)
+    private val language = MutableStateFlow("")
+    private val builtInName = BuiltInNames.perLanguage(language) { BuiltInNames.resolver(application) }
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
@@ -59,13 +60,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val timerOptions = combine(settingsRepository.showRounds, settingsRepository.timerTextSize, ::Pair)
 
-    val uiState: StateFlow<MainUiState> = combine(workoutRepository.workouts, selected, timerState, timerOptions, templates) { workouts, chosen, state, (showRounds, textSize), showTemplates ->
-        MainUiState.resolve(workouts, chosen, state, showRounds, showTemplates, textSize, builtInName)
+    private val templatesInLanguage = combine(templates, builtInName, ::Pair)
+
+    val uiState: StateFlow<MainUiState> = combine(workoutRepository.workouts, selected, timerState, timerOptions, templatesInLanguage) { workouts, chosen, state, (showRounds, textSize), (showTemplates, nameOf) ->
+        MainUiState.resolve(workouts, chosen, state, showRounds, showTemplates, textSize, nameOf)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MainUiState(emptyList(), null))
 
     init {
         application.bindService(Intent(application, TimerService::class.java), connection, Context.BIND_AUTO_CREATE)
+    }
+
+    /** Reports the app language [tags] of the current screen; a change resolves the template names again, since this view model outlives the screen. */
+    fun setLanguage(tags: String) {
+        language.value = tags
     }
 
     fun select(workout: Workout) {
