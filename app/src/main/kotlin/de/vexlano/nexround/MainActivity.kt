@@ -18,6 +18,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import de.vexlano.nexround.ui.AppActions
 import de.vexlano.nexround.ui.MainViewModel
 import de.vexlano.nexround.ui.NexRoundApp
 import de.vexlano.nexround.ui.editor.EditorViewModel
@@ -53,58 +54,21 @@ class MainActivity : AppCompatActivity() {
                     .collect(::keepScreenOn)
             }
         }
+        val actions = AppActions(
+            main = viewModel,
+            editor = editorViewModel.editor,
+            settings = settingsViewModel,
+            quickStart = quickStartViewModel,
+            copyWorkout = editorViewModel::copy,
+            startTimer = ::startTimer,
+        )
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             val editorState by editorViewModel.editor.state.collectAsStateWithLifecycle()
             val settings by settingsViewModel.state.collectAsStateWithLifecycle()
             val quickStart by quickStartViewModel.state.collectAsStateWithLifecycle()
-            NexRoundApp(
-                state = state,
-                editorState = editorState,
-                editor = editorViewModel.editor,
-                settings = settings,
-                quickStart = quickStart,
-                onSelect = viewModel::select,
-                onBack = viewModel::back,
-                onStart = ::startTimer,
-                onPause = viewModel::pause,
-                onResume = viewModel::resume,
-                onStop = viewModel::stop,
-                onNew = editorViewModel.editor::newWorkout,
-                onEdit = editorViewModel.editor::edit,
-                onCopy = editorViewModel::copy,
-                onDelete = viewModel::delete,
-                onOpenSettings = settingsViewModel::open,
-                onCountdown = settingsViewModel::setCountdownSeconds,
-                onShowRounds = settingsViewModel::setShowRounds,
-                onCountdownBeforeEachPhase = settingsViewModel::setCountdownBeforeEachPhase,
-                onTimerTextSize = settingsViewModel::setTimerTextSize,
-                onCountdownCueVolume = settingsViewModel::setCountdownCueVolumePercent,
-                onLanguage = settingsViewModel::setLanguage,
-                onCloseSettings = settingsViewModel::close,
-                onStepPhase = quickStartViewModel::stepPhase,
-                onAddPhase = quickStartViewModel::addPhase,
-                onRemovePhase = quickStartViewModel::removePhase,
-                onQuickStartCountdown = quickStartViewModel::setCountdown,
-                onQuickStart = ::startQuickStart,
-                onSaveQuickStartAsTemplate = ::saveQuickStartAsTemplate,
-                onOpenTemplates = viewModel::openTemplates,
-                onCloseTemplates = viewModel::closeTemplates,
-            )
+            NexRoundApp(state = state, editorState = editorState, settings = settings, quickStart = quickStart, actions = actions)
         }
-    }
-
-    /** Shows the timer for the quick start workout and starts it right away. */
-    private fun startQuickStart() {
-        val workout = quickStartViewModel.workout() ?: return
-        viewModel.select(workout)
-        startTimer()
-    }
-
-    /** Opens the editor with an unnamed copy of the quick start workout. */
-    private fun saveQuickStartAsTemplate() {
-        val workout = quickStartViewModel.workout() ?: return
-        editorViewModel.editor.copy(workout, "")
     }
 
     /** Asks for the notification permission first on API 33+; the timer starts either way. */

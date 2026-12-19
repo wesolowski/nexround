@@ -11,9 +11,6 @@ import de.vexlano.nexround.domain.Phase
 import de.vexlano.nexround.domain.PhaseType
 import de.vexlano.nexround.domain.TimerState
 import de.vexlano.nexround.domain.Workout
-import de.vexlano.nexround.service.TimerConnection
-import de.vexlano.nexround.service.TimerControls
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -22,6 +19,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -150,6 +149,75 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `back from an idle timer returns to the screen it was opened from`() = runTest(main.dispatcher) {
+        connection.controls.value = timer
+        val viewModel = observed(viewModel())
+        viewModel.open(Screen.Templates)
+        viewModel.select(workout)
+        advanceUntilIdle()
+        assertEquals(Screen.Timer, viewModel.uiState.value.screen)
+
+        viewModel.back()
+        advanceUntilIdle()
+
+        assertEquals(Screen.Templates, viewModel.uiState.value.screen)
+        assertNull(viewModel.uiState.value.timer)
+    }
+
+    @Test
+    fun `a workout in progress keeps the timer shown after back`() = runTest(main.dispatcher) {
+        timer.state.value = TimerState.Running(workout, 1, 0, 100_000)
+        connection.controls.value = timer
+        val viewModel = observed(viewModel())
+        advanceUntilIdle()
+
+        viewModel.back()
+        advanceUntilIdle()
+
+        assertEquals(Screen.Timer, viewModel.screen)
+        assertTrue(viewModel.uiState.value.handlesBack)
+    }
+
+    @Test
+    fun `a workout already in progress opens the timer on top of the shown screen`() = runTest(main.dispatcher) {
+        val viewModel = observed(viewModel())
+        viewModel.open(Screen.Templates)
+        advanceUntilIdle()
+
+        timer.state.value = TimerState.Paused(TimerState.Running(workout, 1, 0, 100_000))
+        connection.controls.value = timer
+        advanceUntilIdle()
+        assertEquals(Screen.Timer, viewModel.screen)
+
+        timer.state.value = TimerState.Idle
+        viewModel.back()
+        advanceUntilIdle()
+
+        assertEquals(Screen.Templates, viewModel.screen)
+    }
+
+    @Test
+    fun `back from other screens returns to the previous one and stops at the quick start`() = runTest(main.dispatcher) {
+        val viewModel = observed(viewModel())
+        viewModel.open(Screen.Templates)
+        viewModel.open(Screen.Settings)
+
+        viewModel.back()
+        assertEquals(Screen.Templates, viewModel.screen)
+        viewModel.back()
+        viewModel.back()
+        advanceUntilIdle()
+
+        assertEquals(Screen.QuickStart, viewModel.screen)
+        assertFalse(viewModel.uiState.value.handlesBack)
+    }
+
+    @Test
+    fun `the timer cannot be opened without a workout`() = runTest(main.dispatcher) {
+        assertFailsWith<IllegalArgumentException> { viewModel().open(Screen.Timer) }
+    }
+
+    @Test
     fun `pause, resume and stop reach the bound timer`() = runTest(main.dispatcher) {
         connection.controls.value = timer
         val viewModel = viewModel()
@@ -169,36 +237,5 @@ class MainViewModelTest {
         store.clear()
 
         assertTrue(connection.closed)
-    }
-
-    private class FakeConnection : TimerConnection {
-        override val controls = MutableStateFlow<TimerControls?>(null)
-        var closed = false
-
-        override fun close() {
-            closed = true
-        }
-    }
-
-    private class FakeTimer : TimerControls {
-        override val state = MutableStateFlow<TimerState>(TimerState.Idle)
-        val starts = mutableListOf<Pair<Workout, Long>>()
-        val calls = mutableListOf<String>()
-
-        override fun start(workout: Workout, leadInMs: Long) {
-            starts += workout to leadInMs
-        }
-
-        override fun pause() {
-            calls += "pause"
-        }
-
-        override fun resume() {
-            calls += "resume"
-        }
-
-        override fun reset() {
-            calls += "reset"
-        }
     }
 }

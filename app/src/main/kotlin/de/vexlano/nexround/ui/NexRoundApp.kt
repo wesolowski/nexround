@@ -9,15 +9,11 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import de.vexlano.nexround.data.TimerTextSize
 import de.vexlano.nexround.domain.QuickStartSettings
-import de.vexlano.nexround.domain.Workout
 import de.vexlano.nexround.ui.editor.EditorScreen
 import de.vexlano.nexround.ui.editor.EditorState
-import de.vexlano.nexround.ui.editor.WorkoutEditor
 import de.vexlano.nexround.ui.list.WorkoutListScreen
 import de.vexlano.nexround.ui.quickstart.QuickStartScreen
-import de.vexlano.nexround.ui.settings.AppLanguage
 import de.vexlano.nexround.ui.settings.SettingsScreen
 import de.vexlano.nexround.ui.settings.SettingsUiState
 import de.vexlano.nexround.ui.timer.TimerScreen
@@ -30,98 +26,77 @@ private val colors = darkColorScheme(
 )
 
 /**
- * Root composable: the timer when [MainUiState.timer] is set, else the editor when [editorState]
- * is set, else the settings when [settings] is set, else the template list when
- * [MainUiState.showTemplates] is set, otherwise the quick start once [quickStart] is loaded.
+ * Root composable: shows [MainUiState.screen] and hands every user action to [actions]. The
+ * editor, settings and quick start render once [editorState], [settings] and [quickStart] are there.
  */
 @Composable
 fun NexRoundApp(
     state: MainUiState,
     editorState: EditorState?,
-    editor: WorkoutEditor,
     settings: SettingsUiState?,
     quickStart: QuickStartSettings?,
-    onSelect: (Workout) -> Unit,
-    onBack: () -> Unit,
-    onStart: () -> Unit,
-    onPause: () -> Unit,
-    onResume: () -> Unit,
-    onStop: () -> Unit,
-    onNew: () -> Unit,
-    onEdit: (Workout) -> Unit,
-    onCopy: (Workout) -> Unit,
-    onDelete: (Workout) -> Unit,
-    onOpenSettings: () -> Unit,
-    onCountdown: (Int) -> Unit,
-    onShowRounds: (Boolean) -> Unit,
-    onCountdownBeforeEachPhase: (Boolean) -> Unit,
-    onTimerTextSize: (TimerTextSize) -> Unit,
-    onCountdownCueVolume: (Int) -> Unit,
-    onLanguage: (AppLanguage) -> Unit,
-    onCloseSettings: () -> Unit,
-    onStepPhase: (index: Int, steps: Int) -> Unit,
-    onAddPhase: () -> Unit,
-    onRemovePhase: (Int) -> Unit,
-    onQuickStartCountdown: (Int) -> Unit,
-    onQuickStart: () -> Unit,
-    onSaveQuickStartAsTemplate: () -> Unit,
-    onOpenTemplates: () -> Unit,
-    onCloseTemplates: () -> Unit,
+    actions: AppActions,
 ) {
     MaterialTheme(colorScheme = colors) {
         Surface(modifier = Modifier.fillMaxSize()) {
-            BackHandler(enabled = state.handlesBack, onBack = onBack)
-            val timer = state.timer
-            when {
-                timer != null -> TimerScreen(timer, state.timerTextSize, onStart, onPause, onResume, onStop, onBack)
-
-                editorState != null -> {
-                    BackHandler(onBack = editor::close)
-                    EditorScreen(editorState, editor, Modifier.safeDrawingPadding())
+            BackHandler(enabled = state.handlesBack, onBack = actions::back)
+            when (state.screen) {
+                Screen.Timer -> state.timer?.let { timer ->
+                    TimerScreen(
+                        display = timer,
+                        textSize = state.timerTextSize,
+                        onStart = actions::start,
+                        onPause = actions.main::pause,
+                        onResume = actions.main::resume,
+                        onStop = actions.main::stop,
+                        onBack = actions::back,
+                    )
                 }
 
-                settings != null -> {
-                    BackHandler(onBack = onCloseSettings)
+                Screen.Editor -> editorState?.let {
+                    EditorScreen(it, actions.editor, onClose = actions::back, onSave = actions::saveWorkout, modifier = Modifier.safeDrawingPadding())
+                }
+
+                Screen.Settings -> settings?.let {
                     SettingsScreen(
-                        state = settings,
-                        onCountdown = onCountdown,
-                        onShowRounds = onShowRounds,
-                        onCountdownBeforeEachPhase = onCountdownBeforeEachPhase,
-                        onTimerTextSize = onTimerTextSize,
-                        onCountdownCueVolume = onCountdownCueVolume,
-                        onLanguage = onLanguage,
-                        onClose = onCloseSettings,
+                        state = it,
+                        onCountdown = actions.settings::setCountdownSeconds,
+                        onShowRounds = actions.settings::setShowRounds,
+                        onCountdownBeforeEachPhase = actions.settings::setCountdownBeforeEachPhase,
+                        onTimerTextSize = actions.settings::setTimerTextSize,
+                        onCountdownCueVolume = actions.settings::setCountdownCueVolumePercent,
+                        onLanguage = actions.settings::setLanguage,
+                        onClose = actions::back,
                         modifier = Modifier.safeDrawingPadding(),
                     )
                 }
 
-                state.showTemplates -> {
-                    BackHandler(onBack = onCloseTemplates)
-                    WorkoutListScreen(
-                        workouts = state.workouts,
-                        onSelect = onSelect,
-                        onNew = onNew,
-                        onEdit = onEdit,
-                        onCopy = onCopy,
-                        onDelete = onDelete,
-                        onSettings = onOpenSettings,
-                        onBack = onCloseTemplates,
-                        modifier = Modifier.safeDrawingPadding(),
-                    )
-                }
-
-                quickStart != null -> QuickStartScreen(
-                    settings = quickStart,
-                    onStepPhase = onStepPhase,
-                    onAddPhase = onAddPhase,
-                    onRemovePhase = onRemovePhase,
-                    onCountdown = onQuickStartCountdown,
-                    onStart = onQuickStart,
-                    onLoadTemplate = onOpenTemplates,
-                    onSaveAsTemplate = onSaveQuickStartAsTemplate,
-                    onSettings = onOpenSettings,
+                Screen.Templates -> WorkoutListScreen(
+                    workouts = state.workouts,
+                    onSelect = actions::select,
+                    onNew = actions::newWorkout,
+                    onEdit = actions::edit,
+                    onCopy = actions::copy,
+                    onDelete = actions.main::delete,
+                    onSettings = actions::openSettings,
+                    onBack = actions::back,
                     modifier = Modifier.safeDrawingPadding(),
                 )
+
+                Screen.QuickStart -> quickStart?.let {
+                    QuickStartScreen(
+                        settings = it,
+                        onStepPhase = actions.quickStart::stepPhase,
+                        onAddPhase = actions.quickStart::addPhase,
+                        onRemovePhase = actions.quickStart::removePhase,
+                        onCountdown = actions.quickStart::setCountdown,
+                        onStart = actions::startQuickStart,
+                        onLoadTemplate = actions::openTemplates,
+                        onSaveAsTemplate = actions::saveQuickStartAsTemplate,
+                        onSettings = actions::openSettings,
+                        modifier = Modifier.safeDrawingPadding(),
+                    )
+                }
             }
         }
     }
