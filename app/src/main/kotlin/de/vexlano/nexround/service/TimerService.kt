@@ -26,6 +26,7 @@ import de.vexlano.nexround.data.SettingsRepository
 import de.vexlano.nexround.data.TimerSnapshot
 import de.vexlano.nexround.data.TimerSnapshotRepository
 import de.vexlano.nexround.data.appDataStore
+import de.vexlano.nexround.data.timerSnapshotDataStore
 import de.vexlano.nexround.domain.SoundCueDetector
 import de.vexlano.nexround.domain.TimerState
 import de.vexlano.nexround.domain.Workout
@@ -68,7 +69,7 @@ class TimerService : Service() {
     private val foreground = ForegroundTracker()
     private var restoreJob: Job? = null
     private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val snapshotRepository by lazy { TimerSnapshotRepository(appDataStore) }
+    private val snapshotRepository by lazy { TimerSnapshotRepository(timerSnapshotDataStore) }
     private val settingsRepository by lazy { SettingsRepository(appDataStore) }
     private var countdownBeforeEachPhase = SettingsRepository.DEFAULT_COUNTDOWN_BEFORE_EACH_PHASE
     private lateinit var cuePlayer: CuePlayer
