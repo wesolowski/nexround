@@ -13,7 +13,7 @@ class BuiltInWorkoutsTest {
 
         assertEquals("Boxen", boxing.name)
         assertEquals(null, boxing.rounds)
-        assertTrue(boxing.isBuiltIn)
+        assertEquals(BuiltInWorkouts.BOXING_KEY, boxing.nameKey)
         assertEquals(
             listOf(180_000L to PhaseType.WORK, 60_000L to PhaseType.REST),
             boxing.phases.map { it.durationMs to it.type },
@@ -26,7 +26,7 @@ class BuiltInWorkoutsTest {
 
         assertEquals("HIIT", hiit.name)
         assertEquals(null, hiit.rounds)
-        assertTrue(hiit.isBuiltIn)
+        assertEquals(BuiltInWorkouts.HIIT_KEY, hiit.nameKey)
         assertEquals(
             listOf(
                 30_000L to PhaseType.WORK,

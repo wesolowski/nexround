@@ -101,7 +101,7 @@ class WorkoutDraftTest {
         assertEquals("sandsack", workout.id)
         assertEquals("Sandsack", workout.name)
         assertNull(workout.rounds)
-        assertEquals(false, workout.isBuiltIn)
+        assertNull(workout.nameKey)
         assertEquals(listOf(120_000L, 30_000L), workout.phases.map { it.durationMs })
         assertEquals(listOf(PhaseType.WORK, PhaseType.REST), workout.phases.map { it.type })
     }
@@ -122,6 +122,15 @@ class WorkoutDraftTest {
     }
 
     @Test
+    fun `an edited template keeps its name key while the shown name is unchanged`() {
+        val draft = WorkoutDraft.of(BuiltInWorkouts.boxing, shownName = "Boxing")
+
+        assertEquals("Boxing", draft.name)
+        assertEquals(BuiltInWorkouts.BOXING_KEY, draft.copy(name = " Boxing ").toWorkout().nameKey)
+        assertNull(draft.copy(name = "Boxing 2").toWorkout().nameKey)
+    }
+
+    @Test
     fun `copy of a preset gets the new name and new ids`() {
         val preset = BuiltInWorkouts.boxing
 
@@ -131,7 +140,7 @@ class WorkoutDraftTest {
         assertNotEquals(preset.id, copy.id)
         assertTrue(copy.phases.none { phase -> preset.phases.any { it.id == phase.id } })
         assertEquals(preset.phases.map { it.durationMs }, copy.phases.map { it.durationMs })
-        assertEquals(false, copy.isBuiltIn)
+        assertNull(copy.nameKey)
     }
 
     @Test

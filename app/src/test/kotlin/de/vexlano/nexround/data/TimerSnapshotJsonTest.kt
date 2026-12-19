@@ -44,6 +44,22 @@ class TimerSnapshotJsonTest {
     }
 
     @Test
+    fun `snapshot of a delivered template stored with the old built in flag still restores`() {
+        val snapshot = TimerSnapshot(TimerState.Running(BuiltInWorkouts.boxing.copy(nameKey = null), 1, 0, 1_000), anchorMs = 3, bootCount = 1)
+        val stored = TimerSnapshotJson.encode(snapshot).replace("\"phases\"", "\"isBuiltIn\":true,\"phases\"")
+
+        assertTrue(stored.contains("isBuiltIn"))
+        assertEquals(snapshot, TimerSnapshotJson.decode(stored))
+    }
+
+    @Test
+    fun `snapshot of a seeded template keeps its name key`() {
+        val snapshot = TimerSnapshot(TimerState.Running(BuiltInWorkouts.hiit, 1, 0, 1_000), anchorMs = 3, bootCount = 1)
+
+        assertEquals(snapshot, TimerSnapshotJson.decode(TimerSnapshotJson.encode(snapshot)))
+    }
+
+    @Test
     fun `snapshot stored with phase colours still restores`() {
         val snapshot = TimerSnapshot(running, anchorMs = 987_654, bootCount = 7)
         val stored = TimerSnapshotJson.encode(snapshot)

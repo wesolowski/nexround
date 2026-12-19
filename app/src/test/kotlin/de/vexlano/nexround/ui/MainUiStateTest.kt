@@ -47,6 +47,15 @@ class MainUiStateTest {
     }
 
     @Test
+    fun `unrenamed delivered templates are titled by their name key`() {
+        val template = boxing.copy(nameKey = "boxing")
+
+        val state = MainUiState.resolve(listOf(template, hiit), selected = null, timerState = TimerState.Idle, builtInName = { "Boxing" })
+
+        assertEquals(listOf("Boxing", "HIIT"), state.workouts.map { it.title })
+    }
+
+    @Test
     fun `summary of unnamed phases shows only their durations`() {
         val unnamed = boxing.copy(phases = boxing.phases.map { it.copy(name = "") })
 

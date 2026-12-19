@@ -12,7 +12,7 @@ data class WorkoutDto(
     val name: String,
     val phases: List<PhaseDto>,
     val rounds: Int? = null,
-    val isBuiltIn: Boolean = false,
+    val nameKey: String? = null,
     val countdownSeconds: Int? = null,
 )
 
@@ -30,7 +30,7 @@ fun Workout.toDto(): WorkoutDto = WorkoutDto(
     name = name,
     phases = phases.map { it.toDto() },
     rounds = rounds,
-    isBuiltIn = isBuiltIn,
+    nameKey = nameKey,
     countdownSeconds = countdownSeconds,
 )
 
@@ -50,7 +50,7 @@ fun WorkoutDto.toDomain(): Workout = Workout(
     name = name,
     phases = phases.map { it.toDomain() },
     rounds = rounds,
-    isBuiltIn = isBuiltIn,
+    nameKey = nameKey,
     countdownSeconds = countdownSeconds?.takeIf(Workout::isValidCountdown),
 )
 

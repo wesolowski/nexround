@@ -159,6 +159,33 @@ class WorkoutEditorTest {
     }
 
     @Test
+    fun `editing a delivered template saves it in place with its name key`() {
+        val editor = WorkoutEditor(CoroutineScope(Dispatchers.Unconfined), shownNameOf = { "Boxing" }) { saved += it }
+
+        editor.edit(BuiltInWorkouts.boxing)
+        assertEquals("Boxing", editor.state.value?.draft?.name)
+        editor.setPhaseMinutes(0, "2")
+        editor.save()
+
+        val edited = saved.single()
+        assertEquals(BuiltInWorkouts.boxing.id, edited.id)
+        assertEquals(BuiltInWorkouts.BOXING_KEY, edited.nameKey)
+        assertEquals(120_000L, edited.phases[0].durationMs)
+    }
+
+    @Test
+    fun `renaming a delivered template drops its name key`() {
+        editor.edit(BuiltInWorkouts.hiit)
+        editor.setName("Mein HIIT")
+        editor.save()
+
+        val renamed = saved.single()
+        assertEquals(BuiltInWorkouts.hiit.id, renamed.id)
+        assertEquals("Mein HIIT", renamed.name)
+        assertNull(renamed.nameKey)
+    }
+
+    @Test
     fun `copy of a preset is saved as a new user workout`() {
         editor.copy(BuiltInWorkouts.boxing, "Boxen (Kopie)")
         editor.setPhaseType(1, PhaseType.WORK)
@@ -168,7 +195,7 @@ class WorkoutEditorTest {
         val copy = saved.single()
         assertNotEquals(BuiltInWorkouts.boxing.id, copy.id)
         assertEquals("Boxen (Kopie)", copy.name)
-        assertEquals(false, copy.isBuiltIn)
+        assertNull(copy.nameKey)
         assertEquals(PhaseType.WORK, copy.phases[1].type)
     }
 

@@ -1,6 +1,8 @@
 package de.vexlano.nexround.data
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import de.vexlano.nexround.domain.Phase
@@ -11,8 +13,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.IOException
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class WorkoutRepositoryTest {
 
@@ -33,12 +35,13 @@ class WorkoutRepositoryTest {
     )
 
     @Test
-    fun `empty store yields only presets`() = runBlocking {
+    fun `empty store is seeded with the delivered templates`() = runBlocking {
         assertEquals(BuiltInWorkouts.all, repository.workouts.first())
+        assertEquals(listOf("preset-boxing", "preset-hiit"), storedIds())
     }
 
     @Test
-    fun `saved workouts follow presets`() = runBlocking {
+    fun `saved workouts follow the templates`() = runBlocking {
         val a = workout("a")
         val b = workout("b")
 
@@ -70,23 +73,99 @@ class WorkoutRepositoryTest {
     }
 
     @Test
-    fun `deleting a preset is refused`() = runBlocking {
-        assertFailsWith<IllegalArgumentException> { repository.delete(BuiltInWorkouts.boxing.id) }
-        assertEquals(BuiltInWorkouts.all, repository.workouts.first())
+    fun `a delivered template is edited in place`() = runBlocking {
+        repository.workouts.first()
+        val edited = BuiltInWorkouts.boxing.copy(phases = workout("x").phases)
+
+        repository.save(edited)
+
+        assertEquals(listOf(edited, BuiltInWorkouts.hiit), repository.workouts.first())
     }
 
     @Test
-    fun `saving over a preset id is refused`() = runBlocking {
-        assertFailsWith<IllegalArgumentException> { repository.save(workout(BuiltInWorkouts.hiit.id)) }
-        assertFailsWith<IllegalArgumentException> { repository.save(workout("x").copy(isBuiltIn = true)) }
-        assertEquals(BuiltInWorkouts.all, repository.workouts.first())
+    fun `a deleted delivered template stays gone after a restart`() = runBlocking {
+        repository.workouts.first()
+
+        repository.delete(BuiltInWorkouts.hiit.id)
+
+        assertEquals(listOf(BuiltInWorkouts.boxing), WorkoutRepository(dataStore).workouts.first())
     }
 
     @Test
-    fun `corrupt stored data yields only presets`() = runBlocking {
+    fun `deleting every template leaves an empty list after a restart`() = runBlocking {
+        repository.workouts.first()
+
+        BuiltInWorkouts.all.forEach { repository.delete(it.id) }
+
+        assertEquals(emptyList(), WorkoutRepository(dataStore).workouts.first())
+    }
+
+    @Test
+    fun `existing saved workouts are kept behind the seeded templates`() = runBlocking {
+        dataStore.edit { it[workoutsKey] = WorkoutJson.encode(listOf(workout("a"), workout("b"))) }
+
+        assertEquals(BuiltInWorkouts.all + listOf(workout("a"), workout("b")), repository.workouts.first())
+    }
+
+    @Test
+    fun `a template already in the store is not seeded twice`() = runBlocking {
+        val stored = BuiltInWorkouts.boxing.copy(name = "Mein Boxen", nameKey = null)
+        dataStore.edit { it[workoutsKey] = WorkoutJson.encode(listOf(stored)) }
+
+        assertEquals(listOf(BuiltInWorkouts.hiit, stored), repository.workouts.first())
+    }
+
+    @Test
+    fun `a save before the first read is kept when the templates are seeded`() = runBlocking {
+        repository.save(workout("a"))
+
+        assertEquals(BuiltInWorkouts.all + workout("a"), repository.workouts.first())
+    }
+
+    @Test
+    fun `corrupt stored data is backed up and left unchanged by seeding`() = runBlocking {
         dataStore.edit { it[workoutsKey] = "{broken" }
 
-        assertEquals(BuiltInWorkouts.all, repository.workouts.first())
+        assertEquals(emptyList(), repository.workouts.first())
+        assertEquals("{broken", dataStore.data.first()[backupKey])
+        assertEquals("{broken", dataStore.data.first()[workoutsKey])
+    }
+
+    @Test
+    fun `corrupt stored data with an existing backup is left unchanged by seeding`() = runBlocking {
+        dataStore.edit {
+            it[backupKey] = "first"
+            it[workoutsKey] = "{second"
+        }
+
+        repository.workouts.first()
+
+        assertEquals("{second", dataStore.data.first()[workoutsKey])
+        assertEquals("first", dataStore.data.first()[backupKey])
+    }
+
+    @Test
+    fun `a failing seed still shows the stored workouts and is retried on the next read`() = runBlocking {
+        dataStore.edit { it[workoutsKey] = WorkoutJson.encode(listOf(workout("a"))) }
+        val store = FailingWritesDataStore(dataStore)
+        val failing = WorkoutRepository(store)
+
+        assertEquals(listOf(workout("a")), failing.workouts.first())
+
+        store.failWrites = false
+
+        assertEquals(BuiltInWorkouts.all + workout("a"), failing.workouts.first())
+    }
+
+    private class FailingWritesDataStore(private val delegate: DataStore<Preferences>) : DataStore<Preferences> {
+        var failWrites = true
+
+        override val data = delegate.data
+
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+            if (failWrites) throw IOException("disk full")
+            return delegate.updateData(transform)
+        }
     }
 
     private val workoutsKey = stringPreferencesKey("workouts")
@@ -154,10 +233,10 @@ class WorkoutRepositoryTest {
     }
 
     @Test
-    fun `stored presets or built in workouts are not shown`() = runBlocking {
-        val fakePreset = workout(BuiltInWorkouts.boxing.id)
-        val builtIn = workout("x").copy(isBuiltIn = true)
-        dataStore.edit { it[workoutsKey] = WorkoutJson.encode(listOf(fakePreset, builtIn, workout("a"))) }
+    fun `stored workouts with the old built in flag still load`() = runBlocking {
+        val element = WorkoutJson.encode(listOf(workout("a"))).removeSurrounding("[", "]").replace("\"phases\"", "\"isBuiltIn\":true,\"phases\"")
+        assertEquals(true, element.contains("isBuiltIn"))
+        dataStore.edit { it[workoutsKey] = "[$element]" }
 
         assertEquals(BuiltInWorkouts.all + workout("a"), repository.workouts.first())
     }

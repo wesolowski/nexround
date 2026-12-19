@@ -41,6 +41,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val service = MutableStateFlow<TimerService?>(null)
     private val selected = MutableStateFlow<Workout?>(null)
     private val templates = MutableStateFlow(false)
+    private val builtInName = BuiltInNames.resolver(application)
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
@@ -59,7 +60,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val timerOptions = combine(settingsRepository.showRounds, settingsRepository.timerTextSize, ::Pair)
 
     val uiState: StateFlow<MainUiState> = combine(workoutRepository.workouts, selected, timerState, timerOptions, templates) { workouts, chosen, state, (showRounds, textSize), showTemplates ->
-        MainUiState.resolve(workouts, chosen, state, showRounds, showTemplates, textSize)
+        MainUiState.resolve(workouts, chosen, state, showRounds, showTemplates, textSize, builtInName)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MainUiState(emptyList(), null))
 
@@ -105,9 +106,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Deletes a saved workout; presets are kept. */
+    /** Deletes a saved workout, delivered templates included. */
     fun delete(workout: Workout) {
-        if (workout.isBuiltIn) return
         viewModelScope.launch { workoutRepository.delete(workout.id) }
     }
 

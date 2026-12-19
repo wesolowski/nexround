@@ -4,8 +4,15 @@ import de.vexlano.nexround.domain.Phase
 import de.vexlano.nexround.domain.PhaseType
 import de.vexlano.nexround.domain.Workout
 
-/** Endless presets shipped with the app. They are defined in code, never persisted, and their phases are unnamed. */
+/**
+ * Endless templates shipped with the app, with unnamed phases. [WorkoutRepository] writes them
+ * into the workout store once; from then on they are ordinary saved workouts. Their names are
+ * looked up by [Workout.nameKey] until the user renames them; [Workout.name] is the fallback.
+ */
 object BuiltInWorkouts {
+
+    const val BOXING_KEY = "boxing"
+    const val HIIT_KEY = "hiit"
 
     val boxing = Workout(
         id = "preset-boxing",
@@ -15,7 +22,7 @@ object BuiltInWorkouts {
             phase("preset-boxing-rest", 60_000, PhaseType.REST),
         ),
         rounds = null,
-        isBuiltIn = true,
+        nameKey = BOXING_KEY,
     )
 
     val hiit = Workout(
@@ -28,7 +35,7 @@ object BuiltInWorkouts {
             phase("preset-hiit-rest-2", 30_000, PhaseType.REST),
         ),
         rounds = null,
-        isBuiltIn = true,
+        nameKey = HIIT_KEY,
     )
 
     val all: List<Workout> = listOf(boxing, hiit)

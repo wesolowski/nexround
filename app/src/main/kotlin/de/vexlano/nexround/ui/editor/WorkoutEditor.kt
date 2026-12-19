@@ -16,11 +16,13 @@ data class EditorState(val draft: WorkoutDraft, val error: EditorError? = null)
  * State holder of the workout editor. [state] is `null` while the editor is closed.
  * A valid draft is handed to [saveWorkout] in [scope] and closes the editor; an invalid
  * one keeps it open with an [EditorError]. New workouts, and workouts without their own
- * countdown, start with the countdown given by [defaultCountdownSeconds].
+ * countdown, start with the countdown given by [defaultCountdownSeconds]. An edited workout
+ * starts with the name [shownNameOf] gives, the name it is shown with in the list.
  */
 class WorkoutEditor(
     private val scope: CoroutineScope,
     private val defaultCountdownSeconds: () -> Int = { SettingsRepository.DEFAULT_COUNTDOWN_SECONDS },
+    private val shownNameOf: (Workout) -> String = Workout::name,
     private val saveWorkout: suspend (Workout) -> Unit,
 ) {
     private val mutableState = MutableStateFlow<EditorState?>(null)
@@ -31,7 +33,7 @@ class WorkoutEditor(
     }
 
     fun edit(workout: Workout) {
-        mutableState.value = EditorState(WorkoutDraft.of(workout, defaultCountdownSeconds()))
+        mutableState.value = EditorState(WorkoutDraft.of(workout, defaultCountdownSeconds(), shownNameOf(workout)))
     }
 
     /** Opens a copy of [workout] that is saved as a new workout named [name]. */

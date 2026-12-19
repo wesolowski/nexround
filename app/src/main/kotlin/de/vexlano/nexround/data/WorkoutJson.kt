@@ -38,6 +38,9 @@ object WorkoutJson {
         }
     }
 
+    /** Puts [workouts] in front of the elements of [array], which stay unchanged. */
+    fun prepend(array: JsonArray, workouts: List<Workout>): JsonArray = JsonArray(workouts.map { json.encodeToJsonElement(WorkoutDto.serializer(), it.toDto()) } + array)
+
     /** Removes elements with [id]; all other elements stay unchanged. */
     fun remove(array: JsonArray, id: String): JsonArray = JsonArray(array.filterNot { idOf(it) == id })
 

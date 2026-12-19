@@ -44,6 +44,27 @@ class WorkoutTest {
     }
 
     @Test
+    fun `an unrenamed template is labelled by its name key`() {
+        val template = Workout(name = "Boxen", phases = listOf(phase("X", 5_000)), rounds = null, nameKey = "boxing")
+
+        assertEquals("Boxing", template.labelWith { if (it == "boxing") "Boxing" else null })
+    }
+
+    @Test
+    fun `an unknown name key falls back to the stored name`() {
+        val template = Workout(name = " Boxen ", phases = listOf(phase("X", 5_000)), rounds = null, nameKey = "gone")
+
+        assertEquals("Boxen", template.labelWith { null })
+    }
+
+    @Test
+    fun `a workout without name key keeps its own name`() {
+        val own = Workout(name = "Sandsack", phases = listOf(phase("X", 5_000)), rounds = null)
+
+        assertEquals("Sandsack", own.labelWith { "Boxing" })
+    }
+
+    @Test
     fun `countdown is optional and defaults to none`() {
         assertNull(Workout(name = "", phases = listOf(phase("X", 5_000)), rounds = null).countdownSeconds)
     }

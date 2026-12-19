@@ -30,6 +30,7 @@ data class MainUiState(
         /**
          * Shows the timer of the active workout, else of [selected], else the template list
          * when [showTemplates], else the quick start. The round counter is hidden unless [showRounds].
+         * Unrenamed delivered templates are titled with the name [builtInName] finds for their key.
          */
         fun resolve(
             workouts: List<Workout>,
@@ -38,18 +39,19 @@ data class MainUiState(
             showRounds: Boolean = true,
             showTemplates: Boolean = false,
             timerTextSize: TimerTextSize = TimerTextSize.NORMAL,
+            builtInName: (String) -> String? = { null },
         ): MainUiState {
             val shown = TimerDisplay.activeWorkout(timerState) ?: selected
             return MainUiState(
-                workouts = workouts.map { WorkoutListItem(it, titleOf(it), summaryOf(it)) },
+                workouts = workouts.map { WorkoutListItem(it, titleOf(it, builtInName), summaryOf(it)) },
                 timer = shown?.let { TimerDisplay.of(it, timerState, showRounds) },
                 showTemplates = showTemplates,
                 timerTextSize = timerTextSize,
             )
         }
 
-        /** The name of [workout], or its phase times like "3:00 / 1:00" when it is unnamed. */
-        fun titleOf(workout: Workout): String = workout.label ?: workout.phases.joinToString(" / ") { TimerDisplay.formatTime(it.durationMs) }
+        /** The name of [workout] (see [Workout.labelWith]), or its phase times like "3:00 / 1:00" when it is unnamed. */
+        fun titleOf(workout: Workout, builtInName: (String) -> String? = { null }): String = workout.labelWith(builtInName) ?: workout.phases.joinToString(" / ") { TimerDisplay.formatTime(it.durationMs) }
 
         private fun summaryOf(workout: Workout): String = workout.phases.joinToString(" · ") { phase ->
             listOfNotNull(phase.label, TimerDisplay.formatTime(phase.durationMs)).joinToString(" ")

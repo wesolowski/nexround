@@ -7,13 +7,15 @@ import java.util.UUID
  * means the workout is endless and only stops when the user resets it.
  * A blank [name] means the workout is unnamed. [countdownSeconds] is the start
  * countdown of this workout; `null` means it follows the global default.
+ * [nameKey] marks a delivered template the user has not renamed: its shown name is
+ * looked up by this key, and [name] is only the fallback for an unknown key.
  */
 data class Workout(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
     val phases: List<Phase>,
     val rounds: Int?,
-    val isBuiltIn: Boolean = false,
+    val nameKey: String? = null,
     val countdownSeconds: Int? = null,
 ) {
     init {
@@ -31,6 +33,9 @@ data class Workout(
 
     /** Trimmed [name] to show to the user, or `null` when the workout is unnamed. */
     val label: String? get() = name.trim().takeIf { it.isNotEmpty() }
+
+    /** [label], or the name [builtInName] finds for the [nameKey] of an unrenamed delivered template. */
+    fun labelWith(builtInName: (String) -> String?): String? = nameKey?.let(builtInName) ?: label
 
     val singleRoundDurationMs: Long get() = phases.sumOf { it.durationMs }
 
