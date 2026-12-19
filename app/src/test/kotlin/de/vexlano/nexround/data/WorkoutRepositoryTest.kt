@@ -15,6 +15,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.IOException
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class WorkoutRepositoryTest {
 
@@ -155,6 +156,18 @@ class WorkoutRepositoryTest {
         store.failWrites = false
 
         assertEquals(BuiltInWorkouts.all + workout("a"), failing.workouts.first())
+    }
+
+    @Test
+    fun `an unreadable store shows an empty list`() = runBlocking {
+        assertEquals(emptyList(), WorkoutRepository(UnreadableDataStore()).workouts.first())
+    }
+
+    @Test
+    fun `a read error other than an IOException is not hidden`() {
+        assertFailsWith<IllegalStateException> {
+            runBlocking { WorkoutRepository(UnreadableDataStore(IllegalStateException("bug"))).workouts.first() }
+        }
     }
 
     private class FailingWritesDataStore(private val delegate: DataStore<Preferences>) : DataStore<Preferences> {
